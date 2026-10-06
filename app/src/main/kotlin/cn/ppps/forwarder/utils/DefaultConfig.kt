@@ -48,6 +48,9 @@ object DefaultConfig {
         }
     }
 
+    //The bundled settings still carry an app lock hash; it is dropped on import so the lock starts off
+    const val APP_LOCK_ON_IMPORT = false
+
     fun applyBaseUrl(text: String, baseUrl: String): String = text.replace(PLACEHOLDER, baseUrl)
 
     fun parse(json: String): CloneInfo {
@@ -78,6 +81,7 @@ object DefaultConfig {
                 HttpServerUtils.restoreSettings(parse(applyBaseUrl(template, baseUrl)))
                 //restoreSettings keeps the old device name; overwrite it with the one the user entered
                 SettingUtils.extraDeviceMark = deviceName
+                if (!APP_LOCK_ON_IMPORT) AppLockUtils.clear()
                 SettingUtils.netAlertUrl = applyBaseUrl(SettingUtils.netAlertUrl, baseUrl)
                 SettingUtils.callNoteUrl = applyBaseUrl(SettingUtils.callNoteUrl, baseUrl)
                 val now = Calendar.getInstance()

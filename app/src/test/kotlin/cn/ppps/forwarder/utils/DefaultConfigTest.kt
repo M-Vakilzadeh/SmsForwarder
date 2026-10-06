@@ -89,11 +89,17 @@ class DefaultConfigTest {
         assertEquals(DailyTime.slotOf(14, 0), map["call_note_batch_time"])
     }
 
-    //App lock on by default with PIN 1331 (only the hash is stored)
+    //App lock is off after first setup; the feature itself stays available in Settings
     @Test
-    fun asset_appLockIs1331() {
-        val map = SharedPreference.deSerialization<Map<String, Any>>(DefaultConfig.parse(template).settings)
-        assertEquals(AppLockUtils.sha256("1331"), map["app_lock_hash"])
+    fun appLockOffByDefault() {
+        assertFalse(DefaultConfig.APP_LOCK_ON_IMPORT)
+    }
+
+    //Phones updating from a build that set the lock get it switched off exactly once; a PIN set later is kept
+    @Test
+    fun appLock_disabledOnceOnUpdate() {
+        assertTrue(AppLockUtils.shouldDisableForUpdate(migrationDone = false))
+        assertFalse(AppLockUtils.shouldDisableForUpdate(migrationDone = true))
     }
 
     //The default config must not mention n8n or the source phone's device name

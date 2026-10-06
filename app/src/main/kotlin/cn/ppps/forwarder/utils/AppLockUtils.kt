@@ -14,6 +14,9 @@ object AppLockUtils {
         SettingUtils.appLockHash = if (plain.isEmpty()) "" else sha256(plain)
     }
 
+    //One-time switch-off for phones updating from a build whose bundled config turned the lock on
+    fun shouldDisableForUpdate(migrationDone: Boolean): Boolean = !migrationDone
+
     fun clear() {
         SettingUtils.appLockHash = ""
     }

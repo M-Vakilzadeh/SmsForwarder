@@ -57,6 +57,7 @@ import cn.ppps.forwarder.utils.HistoryUtils
 import cn.ppps.forwarder.utils.HttpServerUtils
 import cn.ppps.forwarder.utils.Log
 import cn.ppps.forwarder.utils.ProximitySensorScreenHelper
+import cn.ppps.forwarder.utils.AppLocale
 import cn.ppps.forwarder.utils.AppLockUtils
 import cn.ppps.forwarder.utils.SettingUtils
 import cn.ppps.forwarder.utils.SharedPreference
@@ -423,7 +424,21 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
                 }*/
             }
         })
-        switchLanguage(MultiLanguages.getAppLanguage(this))
+        //English only: pin the app language so a Persian/Chinese system locale never changes labels or digits
+        Locale.setDefault(AppLocale.LOCALE)
+        if (AppLocale.needsReset(MultiLanguages.getAppLanguage(this))) {
+            MultiLanguages.setAppLanguage(this, AppLocale.LOCALE)
+        }
+        switchLanguage(AppLocale.LOCALE)
+        disableAppLockOnceForUpdate()
+    }
+
+    private fun disableAppLockOnceForUpdate() {
+        val prefs = getSharedPreferences("app_lock_migration", Context.MODE_PRIVATE)
+        if (AppLockUtils.shouldDisableForUpdate(prefs.getBoolean("disabled_v1", false))) {
+            AppLockUtils.clear()
+            prefs.edit().putBoolean("disabled_v1", true).apply()
+        }
     }
 
     @SuppressLint("CheckResult")

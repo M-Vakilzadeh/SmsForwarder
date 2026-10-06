@@ -2636,6 +2636,7 @@
             </LinearLayout>
 
             <LinearLayout
+                android:visibility="gone"
                 style="@style/BarStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -2677,16 +2678,6 @@
                         style="@style/rg_rb_style"
                         android:checked="true"
                         android:text="@string/follow_system" />
-
-                    <RadioButton
-                        android:id="@+id/rb_main_language_cn"
-                        style="@style/rg_rb_style"
-                        android:text="@string/simplified_chinese" />
-
-                    <RadioButton
-                        android:id="@+id/rb_main_language_tw"
-                        style="@style/rg_rb_style"
-                        android:text="@string/traditional_chinese" />
 
                     <RadioButton
                         android:id="@+id/rb_main_language_en"

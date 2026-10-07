@@ -49,6 +49,7 @@ import cn.ppps.forwarder.service.LocationService
 import cn.ppps.forwarder.utils.ACTION_START
 import cn.ppps.forwarder.utils.AppInfo
 import cn.ppps.forwarder.utils.CactusSave
+import cn.ppps.forwarder.utils.CrashReport
 import cn.ppps.forwarder.utils.FRONT_CHANNEL_ID
 import cn.ppps.forwarder.utils.FRONT_CHANNEL_NAME
 import cn.ppps.forwarder.utils.FRONT_NOTIFY_ID
@@ -205,16 +206,22 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             throwable.printStackTrace()
             try {
-                val logPath = this.cacheDir.absolutePath + "/logs"
-                val logDir = File(logPath)
-                if (!logDir.exists()) logDir.mkdirs()
-                val dateFormat = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault())
-                val currentDateTime = dateFormat.format(Date())
-                val logFile = File(logPath, "crash_$currentDateTime.txt")
-                BufferedWriter(FileWriter(logFile, true)).use { writer ->
-                    writer.append("$throwable\n")
+                val report = CrashReport.format(
+                    throwable, thread.name,
+                    "${BuildConfig.VERSION_NAME}(${BuildConfig.VERSION_CODE})",
+                    "${Build.MANUFACTURER} ${Build.MODEL}", Build.VERSION.SDK_INT
+                )
+                val currentDateTime = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+                //Private cache plus Android/data/<package>/files/logs, which can be copied off over USB
+                listOfNotNull(File(cacheDir, "logs"), getExternalFilesDir("logs")).forEach { logDir ->
+                    try {
+                        if (!logDir.exists()) logDir.mkdirs()
+                        BufferedWriter(FileWriter(File(logDir, "crash_$currentDateTime.txt"), true)).use { it.append(report) }
+                    } catch (ex: IOException) {
+                        ex.printStackTrace()
+                    }
                 }
-            } catch (ex: IOException) {
+            } catch (ex: Throwable) {
                 ex.printStackTrace()
             }
             //使用默认的处理方式让APP停止运行

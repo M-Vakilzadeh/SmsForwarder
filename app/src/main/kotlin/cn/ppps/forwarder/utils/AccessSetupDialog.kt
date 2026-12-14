@@ -30,7 +30,13 @@ object AccessSetupDialog {
         val missing = AccessCheck.missing(activity)
         val binding = DialogAccessSetupBinding.inflate(LayoutInflater.from(activity))
         val container = binding.accessContainer
+        var dialog: MaterialDialog? = null
 
+        //Simple mode has no other way to the server settings, so an editable row sits above the access list
+        addServerRow(activity, container) {
+            dialog?.dismiss()
+            ServerSetupDialog.show(activity) { onDismiss?.invoke() }
+        }
         addText(activity, container, activity.getString(R.string.access_summary), 13f, "#37474F")
         addText(activity, container, BatchSchedule.text(activity), 12f, "#546E7A")
 
@@ -68,7 +74,22 @@ object AccessSetupDialog {
                 }
         }
 
-        builder.show()
+        dialog = builder.show()
+    }
+
+    private fun addServerRow(activity: Activity, container: android.widget.LinearLayout, onEdit: () -> Unit) {
+        val row = ItemAccessRowBinding.inflate(LayoutInflater.from(activity), container, true)
+        row.imgAccessStatus.setImageResource(R.drawable.ic_menu_settings)
+        row.tvAccessName.setText(R.string.server_setup_row)
+        val baseUrl = ServerInfo.baseUrl(SettingUtils.callNoteUrl, SettingUtils.netAlertUrl)
+            .ifBlank { activity.getString(R.string.simple_not_configured) }
+        row.tvAccessDetail.text = activity.getString(
+            R.string.server_setup_detail,
+            ServerInfo.deviceName(SettingUtils.extraDeviceMark),
+            baseUrl
+        )
+        row.tvAccessValue.setText(R.string.server_setup_edit)
+        row.root.setOnClickListener { onEdit() }
     }
 
     private fun bindRow(activity: Activity, row: ItemAccessRowBinding, id: AccessId) {

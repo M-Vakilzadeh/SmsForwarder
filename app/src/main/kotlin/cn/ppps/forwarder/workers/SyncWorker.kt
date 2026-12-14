@@ -6,6 +6,8 @@ import androidx.work.WorkerParameters
 import cn.ppps.forwarder.core.Core
 import cn.ppps.forwarder.entity.MsgInfo
 import cn.ppps.forwarder.receiver.CallReceiver
+import cn.ppps.forwarder.utils.AccessCheck
+import cn.ppps.forwarder.utils.AccessId
 import cn.ppps.forwarder.utils.CallHistory
 import cn.ppps.forwarder.utils.CallSyncPlanner
 import cn.ppps.forwarder.utils.EVENT_SYNC_FINISHED
@@ -24,9 +26,10 @@ import java.util.Date
  * Full sync, requested every time the app is opened and by the "Sync now" button.
  *
  * 1. Reports the device as online immediately (same payload as the periodic heartbeat).
- * 2. Reads the device call log and queues every call that has no local record yet. Calls that were
- *    already successfully sent, or that are already pending/failed with retry work, are skipped, so
- *    opening the app repeatedly never creates duplicate logs or duplicate requests.
+ * 2. Reads the device call log and queues every call that has no local record yet. The first sync after
+ *    setup scans the whole log once, so every call already on the phone is uploaded; later syncs look back
+ *    the routine window. Calls that were already successfully sent, or that are already pending/failed with
+ *    retry work, are skipped, so opening the app repeatedly never creates duplicate logs or requests.
  * 3. Re-sends existing failed/in-flight logs right away instead of waiting for the 15-minute sweep.
  *
  * The server also receives an idempotency key for every call, so even an overlapping daily batch
@@ -57,41 +60,53 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     }
 
     private suspend fun queueNewCalls() {
+        if (!AccessCheck.isRuntimeGranted(applicationContext, AccessId.CALL_LOG)) {
+            //No access means the log could not be read: keep the one-time full upload pending for a later sync
+            Log.i(TAG, "Sync: call log access not granted, calls skipped")
+            return
+        }
         val now = System.currentTimeMillis()
-        val since = now - FULL_SCAN_MILLIS
+        val seeded = SettingUtils.callHistorySeeded
+        val since = CallSyncPlanner.scanStart(seeded, now, FULL_SCAN_MILLIS)
+        val limit = CallSyncPlanner.scanLimit(seeded, MAX_ROWS)
         val local = Core.msg.getCallMessagesSince(since).map {
             LocalCallStatus(it.msg.from, it.msg.callDateLong, CallHistory.statusOf(it.logsList.map { log -> log.forwardStatus }))
         }
-        val calls = PhoneUtils.getCallInfoList(0, MAX_ROWS, 0, null)
+        val calls = PhoneUtils.getCallInfoList(0, limit, 0, null)
         val newCalls = CallSyncPlanner.selectNewCalls(calls, local, since, enabledCallTypes())
         if (newCalls.isEmpty()) {
             Log.i(TAG, "Sync: no new calls to queue")
-            return
+        } else {
+            Log.i(TAG, "Sync: queueing ${newCalls.size} call(s)")
+            for (call in newCalls) {
+                val simInfo = when (call.simId) {
+                    0 -> "SIM1_" + SettingUtils.extraSim1
+                    1 -> "SIM2_" + SettingUtils.extraSim2
+                    else -> ""
+                }
+                if (call.name.isBlank()) {
+                    val contacts = PhoneUtils.getContactByNumber(call.number)
+                    call.name = if (contacts.isNotEmpty()) contacts[0].name else ""
+                }
+                val msgInfo = MsgInfo(
+                    "call",
+                    call.number,
+                    PhoneUtils.getCallMsg(call),
+                    Date(call.dateLong),
+                    simInfo,
+                    call.simId,
+                    call.subId,
+                    call.type,
+                )
+                msgInfo.callDuration = call.duration
+                msgInfo.callDateLong = call.dateLong
+                CallReceiver.enqueueSend(applicationContext, msgInfo)
+            }
         }
-        Log.i(TAG, "Sync: queueing ${newCalls.size} call(s)")
-        for (call in newCalls) {
-            val simInfo = when (call.simId) {
-                0 -> "SIM1_" + SettingUtils.extraSim1
-                1 -> "SIM2_" + SettingUtils.extraSim2
-                else -> ""
-            }
-            if (call.name.isBlank()) {
-                val contacts = PhoneUtils.getContactByNumber(call.number)
-                call.name = if (contacts.isNotEmpty()) contacts[0].name else ""
-            }
-            val msgInfo = MsgInfo(
-                "call",
-                call.number,
-                PhoneUtils.getCallMsg(call),
-                Date(call.dateLong),
-                simInfo,
-                call.simId,
-                call.subId,
-                call.type,
-            )
-            msgInfo.callDuration = call.duration
-            msgInfo.callDateLong = call.dateLong
-            CallReceiver.enqueueSend(applicationContext, msgInfo)
+        if (!seeded) {
+            //Queued once: from now on only the routine window is scanned
+            SettingUtils.callHistorySeeded = true
+            Log.i(TAG, "Sync: first run, whole call history queued")
         }
     }
 

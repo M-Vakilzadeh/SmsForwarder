@@ -27,4 +27,12 @@ object CallSyncPlanner {
                     key(call.number, call.dateLong) !in known
         }
     }
+
+    //The first sync after setup starts at the beginning of the call log; later syncs look back the routine window
+    fun scanStart(seeded: Boolean, now: Long, routineWindowMillis: Long): Long =
+        if (seeded) now - routineWindowMillis else 0L
+
+    //The first sync reads every row; later syncs keep the routine row limit
+    fun scanLimit(seeded: Boolean, routineLimit: Int): Int =
+        if (seeded) routineLimit else Int.MAX_VALUE
 }

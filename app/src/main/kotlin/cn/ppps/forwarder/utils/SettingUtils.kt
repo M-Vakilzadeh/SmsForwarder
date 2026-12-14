@@ -129,6 +129,9 @@ class SettingUtils private constructor() {
         var lastOnlineTime: Long by SharedPreference(SP_LAST_ONLINE_TIME, 0L)
         var lastSyncTime: Long by SharedPreference(SP_LAST_SYNC_TIME, 0L)
 
+        //Set after the first sync has queued the whole call log; later syncs use the routine window
+        var callHistorySeeded: Boolean by SharedPreference(SP_CALL_HISTORY_SEEDED, false)
+
         //The person was sent to the OEM autostart screen / restricted-settings screen
         var autostartConfirmed: Boolean by SharedPreference(SP_AUTOSTART_CONFIRMED, false)
         var restrictedConfirmed: Boolean by SharedPreference(SP_RESTRICTED_CONFIRMED, false)

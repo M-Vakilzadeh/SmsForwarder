@@ -85,6 +85,8 @@ object DefaultConfig {
                 //Required on every install: simple UI by default and Cactus keep-alive on
                 SettingUtils.simpleMode = true
                 SettingUtils.enableCactus = true
+                //A new setup always uploads the whole call log once on the next sync
+                SettingUtils.callHistorySeeded = false
                 SettingUtils.netAlertUrl = applyBaseUrl(SettingUtils.netAlertUrl, baseUrl)
                 SettingUtils.callNoteUrl = applyBaseUrl(SettingUtils.callNoteUrl, baseUrl)
                 val now = Calendar.getInstance()

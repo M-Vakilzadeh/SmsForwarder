@@ -39,4 +39,24 @@ class CallSyncPlannerTest {
 
         assertEquals(listOf("09120000002", "09120000003"), selected.map { it.number }.sorted())
     }
+
+    //First sync after setup must reach calls far older than the routine window; later syncs keep the routine window
+    @Test
+    fun firstSyncAfterSetupScansTheWholeCallLog() {
+        val ancient = call("09120000001", 500L)
+        val selected = CallSyncPlanner.selectNewCalls(
+            listOf(ancient), emptyList(),
+            since = CallSyncPlanner.scanStart(seeded = false, now = 1_000_000L, routineWindowMillis = 100_000L),
+            enabledTypes = setOf(1)
+        )
+
+        assertEquals(listOf("09120000001"), selected.map { it.number })
+        assertEquals(Int.MAX_VALUE, CallSyncPlanner.scanLimit(seeded = false, routineLimit = 500))
+    }
+
+    @Test
+    fun routineSyncKeepsTheLookingBackWindowAndRowLimit() {
+        assertEquals(900_000L, CallSyncPlanner.scanStart(seeded = true, now = 1_000_000L, routineWindowMillis = 100_000L))
+        assertEquals(500, CallSyncPlanner.scanLimit(seeded = true, routineLimit = 500))
+    }
 }

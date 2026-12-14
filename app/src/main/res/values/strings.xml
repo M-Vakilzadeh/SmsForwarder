@@ -1355,6 +1355,12 @@
     <string name="menu_simple_mode">Simple mode</string>
     <string name="menu_expert_mode">Expert mode</string>
     <string name="simple_title">Calls</string>
+    <string name="server_setup_title">Server &amp; device</string>
+    <string name="server_setup_row">Server &amp; device</string>
+    <string name="server_setup_detail">%1$s · %2$s</string>
+    <string name="server_setup_edit">Edit</string>
+    <string name="server_setup_saved">Server settings saved</string>
+    <string name="server_setup_empty_name">Device name cannot be empty</string>
     <string name="simple_base_url">Server: %1$s</string>
     <string name="simple_not_configured">Not configured</string>
     <string name="simple_sync_now">Sync now</string>

@@ -115,6 +115,9 @@ const val SP_SIMPLE_MODE = "simple_mode"
 const val SP_LAST_ONLINE_TIME = "last_online_time"
 const val SP_LAST_SYNC_TIME = "last_sync_time"
 
+//The one-time upload of the whole call log after the first setup has finished
+const val SP_CALL_HISTORY_SEEDED = "call_history_seeded"
+
 //The person opened the OEM autostart screen / the app details screen for restricted settings
 const val SP_AUTOSTART_CONFIRMED = "autostart_confirmed"
 const val SP_RESTRICTED_CONFIRMED = "restricted_settings_confirmed"

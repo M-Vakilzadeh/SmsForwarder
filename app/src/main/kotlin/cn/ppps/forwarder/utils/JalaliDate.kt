@@ -59,6 +59,43 @@ object JalaliDate {
 
     fun key(year: Int, month: Int, day: Int): Int = year * 10000 + month * 100 + day
 
+    fun yearOf(key: Int): Int = key / 10000
+
+    fun monthOf(key: Int): Int = key / 100 % 100
+
+    fun dayOf(key: Int): Int = key % 100
+
+    /** The first six months have 31 days, months 7-11 have 30 and Esfand has 29 or 30. */
+    fun monthLength(year: Int, month: Int): Int = when {
+        month <= 6 -> 31
+        month <= 11 -> 30
+        isLeapYear(year) -> 30
+        else -> 29
+    }
+
+    /** The 33-year cycle used by [toJalali]: remainders 1, 5, 9, ... are leap years. */
+    fun isLeapYear(year: Int): Boolean {
+        val remainder = year % 33
+        return remainder == 1 || remainder == 5 || remainder == 9 || remainder == 13 ||
+                remainder == 17 || remainder == 22 || remainder == 26 || remainder == 30
+    }
+
+    /** Moves `delta` months from the given year/month, rolling the year over. */
+    fun addMonths(year: Int, month: Int, delta: Int): Pair<Int, Int> {
+        val total = year * 12 + (month - 1) + delta
+        return total / 12 to total % 12 + 1
+    }
+
+    /** Column of the day in a Saturday-first week: Saturday is 0 and Friday is 6. */
+    fun weekdayOffset(key: Int): Int {
+        val (gy, gm, gd) = toGregorian(yearOf(key), monthOf(key), dayOf(key))
+        val calendar = Calendar.getInstance().apply {
+            clear()
+            set(gy, gm - 1, gd)
+        }
+        return calendar.get(Calendar.DAY_OF_WEEK) % 7
+    }
+
     fun key(millis: Long): Int {
         val calendar = calendarOf(millis)
         val (year, month, day) = toJalali(

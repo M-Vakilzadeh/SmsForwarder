@@ -19,6 +19,8 @@ import cn.ppps.forwarder.utils.AccessId
 import cn.ppps.forwarder.utils.AccessSetupDialog
 import cn.ppps.forwarder.utils.BatchSchedule
 import cn.ppps.forwarder.utils.CallHistory
+import cn.ppps.forwarder.utils.DateRange
+import cn.ppps.forwarder.utils.DateRangePickerDialog
 import cn.ppps.forwarder.utils.EVENT_SYNC_FINISHED
 import cn.ppps.forwarder.utils.JalaliDate
 import cn.ppps.forwarder.utils.LocalCallStatus
@@ -30,7 +32,6 @@ import cn.ppps.forwarder.workers.SyncScheduler
 import com.jeremyliao.liveeventbus.LiveEventBus
 import com.xuexiang.xpage.annotation.Page
 import com.xuexiang.xui.widget.actionbar.TitleBar
-import com.xuexiang.xui.widget.dialog.materialdialog.MaterialDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -46,9 +47,8 @@ import java.util.concurrent.TimeUnit
 class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
 
     private val adapter = SimpleCallAdapter()
-    private var selectedDateKey: Int? = null
+    private var range: DateRange? = DateRange.today()
     private var allCalls: List<SimpleCall> = emptyList()
-    private var dateKeys: List<Int> = emptyList()
     private var loadJob: Job? = null
     private val refreshHandler = Handler(Looper.getMainLooper())
     private val refreshRunnable = object : Runnable {
@@ -165,7 +165,6 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
             val hasCallLog = AccessCheck.isRuntimeGranted(App.context, AccessId.CALL_LOG)
             if (!hasCallLog) {
                 allCalls = emptyList()
-                dateKeys = emptyList()
                 renderCalls(getString(R.string.simple_permission_needed))
                 return@launch
             }
@@ -185,40 +184,29 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
                 }
             }
             allCalls = loaded
-            dateKeys = loaded.map { JalaliDate.key(it.info.dateLong) }.distinct()
             renderCalls(null)
         }
     }
 
     private fun renderCalls(emptyMessage: String?) {
         if (binding == null) return
-        val shown = selectedDateKey?.let { key ->
-            allCalls.filter { JalaliDate.key(it.info.dateLong) == key }
+        val shown = range?.let { picked ->
+            allCalls.filter { picked.contains(JalaliDate.key(it.info.dateLong)) }
         } ?: allCalls
         adapter.submit(shown)
         binding!!.tvCount.text = getString(R.string.simple_calls_count, shown.size)
-        binding!!.btnFilter.text = selectedDateKey?.let {
-            getString(R.string.simple_filter_date, JalaliDate.formatKey(it))
+        binding!!.btnFilter.text = range?.let {
+            getString(R.string.simple_filter_range, it.label())
         } ?: getString(R.string.simple_filter_all_dates)
         binding!!.tvEmpty.text = emptyMessage ?: getString(R.string.simple_no_calls)
         binding!!.tvEmpty.visibility = if (shown.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun showDateFilter() {
-        val keys = dateKeys
-        val labels = mutableListOf(getString(R.string.simple_filter_all_dates))
-        labels.addAll(keys.map { JalaliDate.formatKey(it) })
-        val selectedIndex = selectedDateKey?.let { keys.indexOf(it) + 1 } ?: 0
-        MaterialDialog.Builder(requireContext())
-            .title(R.string.simple_filter_title)
-            .items(labels)
-            .itemsCallbackSingleChoice(selectedIndex) { _: MaterialDialog?, _: View?, which: Int, _: CharSequence? ->
-                selectedDateKey = if (which <= 0) null else keys[which - 1]
-                renderCalls(null)
-                true
-            }
-            .negativeText(R.string.access_close)
-            .show()
+        DateRangePickerDialog.show(requireActivity(), range) { picked ->
+            range = picked
+            if (binding != null) renderCalls(null)
+        }
     }
 
     private fun relativeTime(millis: Long): String {

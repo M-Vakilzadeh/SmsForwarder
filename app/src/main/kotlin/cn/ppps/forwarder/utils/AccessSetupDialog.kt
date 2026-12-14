@@ -142,7 +142,13 @@ object AccessSetupDialog {
 
         XXPermissions.with(activity).permissions(permissions).request(object : OnPermissionCallback {
             override fun onResult(grantedList: MutableList<IPermission>, deniedList: MutableList<IPermission>) {
-                if (deniedList.isNotEmpty()) XToastUtils.error(R.string.access_denied)
+                if (deniedList.isEmpty()) return
+                if (XXPermissions.isDoNotAskAgainPermissions(activity, deniedList)) {
+                    //Android will not show the prompt again: the system permission screen is the only way
+                    XXPermissions.startPermissionActivity(activity, deniedList)
+                } else {
+                    XToastUtils.error(R.string.access_denied)
+                }
             }
         })
     }

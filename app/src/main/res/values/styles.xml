@@ -56,6 +56,18 @@
         <item name="android:backgroundDimEnabled">true</item>
     </style>
 
+    <!--Weekday header of the simple-mode date range picker-->
+    <style name="SimpleWeekDay">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="android:textColor">#90A4AE</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+
     <style name="SuperButton.Gray.Icon.Spacing">
         <item name="android:layout_marginStart">10dp</item>
         <item name="android:paddingStart">12dp</item>

@@ -783,33 +783,32 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding?>(), View.OnClickL
             SettingUtils.enablePhone = isChecked
             if (isChecked) {
                 XXPermissions.with(this)
-                    // 读取电话状态
+                    //Phone state
                     .permission(PermissionLists.getReadPhoneStatePermission())
-                    // 读取手机号码
-                    .permission(PermissionLists.getReadPhoneNumbersPermission())
-                    // 读取通话记录
+                    //Call log
                     .permission(PermissionLists.getReadCallLogPermission())
-                    // 读取联系人
+                    //Contacts
                     .permission(PermissionLists.getReadContactsPermission())
                     .request(object : OnPermissionCallback {
                         override fun onResult(grantedList: MutableList<IPermission>, deniedList: MutableList<IPermission>) {
                             val allGranted = deniedList.isEmpty()
                             if (!allGranted) {
-                                // 判断请求失败的权限是否被用户勾选了不再询问的选项
+                                //Ask whether the user chose "don't ask again"
                                 val doNotAskAgain = XXPermissions.isDoNotAskAgainPermissions(requireActivity(), deniedList)
                                 if (doNotAskAgain) {
                                     XToastUtils.error(R.string.toast_denied_never)
                                     XXPermissions.startPermissionActivity(requireContext(), deniedList)
                                 }
-                                // 处理权限请求失败的逻辑
+                                //Handle the failed permission request
                                 XToastUtils.error(getString(R.string.forward_calls) + ": " + getString(R.string.toast_denied))
                                 SettingUtils.enablePhone = false
                                 sbEnablePhone.isChecked = false
                                 return
                             }
 
-                            //去电广播的补充权限，单独申请：拿不到也不影响转发，
-                            //所以不能并进上面的 deniedList 判断，否则会把转发开关整个关掉
+                            //The outgoing-call permission is an extra source for the number: not
+                            //getting it does not affect forwarding, so it is requested separately
+                            //and must not switch forwarding off
                             requestOutgoingCallsPermission()
                         }
                     })

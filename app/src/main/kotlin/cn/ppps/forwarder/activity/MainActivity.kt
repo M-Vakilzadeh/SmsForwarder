@@ -51,6 +51,7 @@ import cn.ppps.forwarder.utils.FRPC_LIB_VERSION
 import cn.ppps.forwarder.utils.Log
 import cn.ppps.forwarder.utils.DefaultConfig
 import cn.ppps.forwarder.utils.CALL_NOTE_DISPLAY_POPUP
+import cn.ppps.forwarder.utils.CallPermissionPolicy
 import cn.ppps.forwarder.utils.SettingUtils
 import cn.ppps.forwarder.utils.XToastUtils
 import cn.ppps.forwarder.utils.sdkinit.XUpdateInit
@@ -88,6 +89,9 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
         private const val OPEN_SYNC_INTERVAL_MS = 20 * 1000L
         private var lastAutoUpdateCheck = 0L
         private var lastOpenSync = 0L
+
+        //Set when the UI mode is switched in place, so the fresh screen does not ask for access again
+        private var skipAccessPrompt = false
     }
     private val POS_LOG = 0
     private val POS_RULE = 1
@@ -118,37 +122,61 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
 
     /**
      * Call forwarding / call notes may have been turned on by a config import (including the bundled
-     * first-run config) rather than the Settings switches, so request their permissions here:
-     * phone state, call log and contacts (forwarding also needs phone numbers); the call-note popup
-     * also needs the overlay permission, otherwise it always falls back to a notification.
-     * Without these permissions calls are silently dropped, so this is checked on every open.
+     * first-run config) rather than the Settings switches, so request their permissions here.
+     *
+     * Only the permissions forwarding cannot work without are treated as failures. The optional
+     * ones (SIM number, call-note overlay) are requested silently: some phones refuse the SIM
+     * number while calls forward fine, and the old code showed "Forward Calls Log: failed to obtain
+     * permissions" on every open for that. Whatever is still missing is listed by the required
+     * access dialog, which has a fix action per item.
      */
     private fun requestCallPermissionsIfNeeded(onDone: (() -> Unit)? = null) {
         //The call list, contact names and call recognition are always needed in the personnel build
-        val permissions = mutableListOf(
+        val essential = listOf(
             PermissionLists.getReadPhoneStatePermission(),
             PermissionLists.getReadCallLogPermission(),
             PermissionLists.getReadContactsPermission(),
         )
+        val optional = mutableListOf<IPermission>()
         if (SettingUtils.enablePhone) {
-            permissions.add(PermissionLists.getReadPhoneNumbersPermission())
+            optional.add(PermissionLists.getReadPhoneNumbersPermission())
         }
         if (SettingUtils.callNoteEnabled && SettingUtils.callNoteDisplayMode == CALL_NOTE_DISPLAY_POPUP) {
-            permissions.add(PermissionLists.getSystemAlertWindowPermission())
+            optional.add(PermissionLists.getSystemAlertWindowPermission())
         }
-        if (XXPermissions.isGrantedPermissions(this, permissions)) {
+
+        val missing = essential.filterNot { XXPermissions.isGrantedPermission(this, it) }
+        if (missing.isEmpty()) {
+            requestOptionalPermissions(optional)
             onDone?.invoke()
             return
         }
         XXPermissions.with(this)
-            .permissions(permissions)
+            .permissions(missing)
+            .request(object : OnPermissionCallback {
+                override fun onResult(grantedList: MutableList<IPermission>, deniedList: MutableList<IPermission>) {
+                    val deniedNames = deniedList.map { it.permissionName }
+                    if (CallPermissionPolicy.deniedEssential(deniedNames).isNotEmpty()) {
+                        //No toast: the access dialog right after this lists and fixes the missing items
+                        Log.w(TAG, "Required call permissions denied: $deniedNames")
+                    }
+                    requestOptionalPermissions(optional)
+                    onDone?.invoke()
+                }
+            })
+    }
+
+    /** Optional permissions never block forwarding, so their result is only logged. */
+    private fun requestOptionalPermissions(permissions: List<IPermission>) {
+        val missing = permissions.filterNot { XXPermissions.isGrantedPermission(this, it) }
+        if (missing.isEmpty()) return
+        XXPermissions.with(this)
+            .permissions(missing)
             .request(object : OnPermissionCallback {
                 override fun onResult(grantedList: MutableList<IPermission>, deniedList: MutableList<IPermission>) {
                     if (deniedList.isNotEmpty()) {
-                        val feature = getString(if (SettingUtils.enablePhone) R.string.forward_calls else R.string.call_note)
-                        XToastUtils.error(feature + ": " + getString(R.string.toast_denied))
+                        Log.w(TAG, "Optional call permissions denied: ${deniedList.map { it.permissionName }}")
                     }
-                    onDone?.invoke()
                 }
             })
     }
@@ -227,6 +255,10 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
     }
 
     private fun maybeShowAccessSetup() {
+        if (skipAccessPrompt) {
+            skipAccessPrompt = false
+            return
+        }
         if (accessPromptShown || isFinishing) return
         if (!DefaultConfig.isApplied(this)) return
         if (AccessCheck.missing(this).isEmpty()) return
@@ -433,11 +465,7 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
     override fun onItemSelected(position: Int) {
         needToAppListFragment = false
         when (menuIds.getOrNull(position) ?: return) {
-            POS_MODE -> {
-                SettingUtils.simpleMode = !SettingUtils.simpleMode
-                mSlidingRootNav.closeMenu()
-                restartApplication()
-            }
+            POS_MODE -> switchUiMode()
 
             POS_LOG, POS_RULE, POS_SENDER, POS_SETTING -> {
                 if (SettingUtils.simpleMode) {
@@ -510,6 +538,21 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
             POS_HELP -> AgentWebActivity.goWeb(this, getString(R.string.url_help))
             POS_ABOUT -> openNewPage(AboutFragment::class.java)
         }
+    }
+
+    /**
+     * Switches between the simple and expert UI in place.
+     *
+     * The old code killed the process right after writing the mode flag. The flag is written
+     * asynchronously (SharedPreferences.apply), so the write could be lost and the app reopened in
+     * the same mode, which looked like "Expert mode does nothing". Recreating the activity rebuilds
+     * the drawer, tabs and start screen without touching the process.
+     */
+    private fun switchUiMode() {
+        SettingUtils.simpleMode = !SettingUtils.simpleMode
+        skipAccessPrompt = true
+        mSlidingRootNav.closeMenu()
+        recreate()
     }
 
     private fun createItemFor(position: Int): DrawerItem<*> {

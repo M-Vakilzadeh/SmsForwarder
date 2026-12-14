@@ -52,6 +52,7 @@ import cn.ppps.forwarder.utils.Log
 import cn.ppps.forwarder.utils.DefaultConfig
 import cn.ppps.forwarder.utils.CALL_NOTE_DISPLAY_POPUP
 import cn.ppps.forwarder.utils.CallPermissionPolicy
+import cn.ppps.forwarder.utils.DrawerMenu
 import cn.ppps.forwarder.utils.SettingUtils
 import cn.ppps.forwarder.utils.XToastUtils
 import cn.ppps.forwarder.utils.sdkinit.XUpdateInit
@@ -93,21 +94,20 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
         //Set when the UI mode is switched in place, so the fresh screen does not ask for access again
         private var skipAccessPrompt = false
     }
-    private val POS_LOG = 0
-    private val POS_RULE = 1
-    private val POS_SENDER = 2
-    private val POS_SETTING = 3
-    private val POS_TASK = 5 //4为空行
-    private val POS_SERVER = 6
-    private val POS_CLIENT = 7
-    private val POS_FRPC = 8
-    private val POS_APPS = 9
-    private val POS_HELP = 11 //10为空行
-    private val POS_ABOUT = 12
-    private val POS_MODE = 13
+    private val POS_LOG = DrawerMenu.LOGS
+    private val POS_RULE = DrawerMenu.RULES
+    private val POS_SENDER = DrawerMenu.SENDERS
+    private val POS_SETTING = DrawerMenu.SETTINGS
+    private val POS_TASK = DrawerMenu.TASKS
+    private val POS_SERVER = DrawerMenu.SERVER
+    private val POS_CLIENT = DrawerMenu.CLIENT
+    private val POS_FRPC = DrawerMenu.FRPC
+    private val POS_APPS = DrawerMenu.APPS
+    private val POS_HELP = DrawerMenu.HELP
+    private val POS_ABOUT = DrawerMenu.ABOUT
+    private val POS_MODE = DrawerMenu.MODE
     private var needToAppListFragment = false
     private var accessPromptShown = false
-    private val menuIds = mutableListOf<Int>()
 
     private lateinit var mTabLayout: TabLayout
     private lateinit var mSlidingRootNav: SlidingRootNav
@@ -412,30 +412,14 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
         mLLMenu = mSlidingRootNav.layout.findViewById(R.id.ll_menu)
         ViewUtils.setVisibility(mLLMenu, false)
 
-        menuIds.clear()
         val items = mutableListOf<DrawerItem<*>>()
-        if (SettingUtils.simpleMode) {
-            //Simple mode shows only the way to the expert UI and help/about
-            addMenuItem(items, POS_MODE)
-            items.add(SpaceItem(15))
-            addMenuItem(items, POS_HELP)
-            addMenuItem(items, POS_ABOUT)
-        } else {
-            addMenuItem(items, POS_LOG)
-            addMenuItem(items, POS_RULE)
-            addMenuItem(items, POS_SENDER)
-            addMenuItem(items, POS_SETTING)
-            items.add(SpaceItem(15))
-            addMenuItem(items, POS_TASK)
-            addMenuItem(items, POS_SERVER)
-            addMenuItem(items, POS_CLIENT)
-            addMenuItem(items, POS_FRPC)
-            addMenuItem(items, POS_APPS)
-            items.add(SpaceItem(15))
-            addMenuItem(items, POS_HELP)
-            addMenuItem(items, POS_ABOUT)
-            items.add(SpaceItem(15))
-            addMenuItem(items, POS_MODE)
+        //One slot per row: spaces keep their place so a row's position matches its action
+        DrawerMenu.layout(SettingUtils.simpleMode).forEach { id ->
+            if (id == DrawerMenu.NONE) {
+                items.add(SpaceItem(15))
+            } else {
+                items.add(createItemFor(id))
+            }
         }
 
         mAdapter = DrawerAdapter(items)
@@ -457,14 +441,10 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
         })
     }
 
-    private fun addMenuItem(items: MutableList<DrawerItem<*>>, id: Int) {
-        menuIds.add(id)
-        items.add(createItemFor(id))
-    }
-
     override fun onItemSelected(position: Int) {
         needToAppListFragment = false
-        when (menuIds.getOrNull(position) ?: return) {
+        val action = DrawerMenu.actionAt(SettingUtils.simpleMode, position)
+        when (action) {
             POS_MODE -> switchUiMode()
 
             POS_LOG, POS_RULE, POS_SENDER, POS_SETTING -> {
@@ -474,7 +454,7 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
                     restartApplication()
                     return
                 }
-                val tab = mTabLayout.getTabAt(menuIds.getOrNull(position) ?: position)
+                val tab = mTabLayout.getTabAt(action)
                 tab?.select()
                 mSlidingRootNav.closeMenu()
             }

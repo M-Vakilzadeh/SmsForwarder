@@ -215,7 +215,9 @@ android {
             def abiName = output.getFilter(com.android.build.OutputFile.ABI)
             if (abiName == null) abiName = "universal"
             output.versionCodeOverride = abiCodes.get(abiName, 0) * 100000 + variant.versionCode
-            output.outputFileName = "SmsF_${versionName}_${output.versionCode}_${abiName}_${variant.name}.apk"
+            //The version name may carry a Jalali build date (1405/09/23 14:30); '/' and ':' are illegal in file names
+            def safeVersionName = versionName.replaceAll('[^A-Za-z0-9._+-]', '-')
+            output.outputFileName = "SmsF_${safeVersionName}_${output.versionCode}_${abiName}_${variant.name}.apk"
 
             // 修改 output-metadata.json 追加编译日期、编译时间、Git Commit ID
             def assembleTaskName = "assemble${variant.name.capitalize()}"

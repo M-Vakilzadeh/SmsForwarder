@@ -108,6 +108,17 @@ const val FORWARD_TIMING_DAILY = 1
 //最近一次转发成功的时间戳（供心跳上报，判断设备是否还在正常出数据）
 const val SP_LAST_FORWARD_SUCCESS_TIME = "last_forward_success_time"
 
+//Simple/Expert UI mode (simple is the default for personnel)
+const val SP_SIMPLE_MODE = "simple_mode"
+
+//Last successful online (heartbeat) report and last completed manual/open sync
+const val SP_LAST_ONLINE_TIME = "last_online_time"
+const val SP_LAST_SYNC_TIME = "last_sync_time"
+
+//The person opened the OEM autostart screen / the app details screen for restricted settings
+const val SP_AUTOSTART_CONFIRMED = "autostart_confirmed"
+const val SP_RESTRICTED_CONFIRMED = "restricted_settings_confirmed"
+
 //应用锁：打开 App 需要输入的密码的哈希（SHA-256）。空=未设锁。
 const val SP_APP_LOCK_HASH = "app_lock_hash"
 
@@ -253,6 +264,7 @@ const val KEY_TASK_TYPE = "key_task_type"
 const val KEY_TASK_CLONE = "key_task_clone"
 
 const val EVENT_LOAD_APP_LIST = "EVENT_LOAD_APP_LIST"
+const val EVENT_SYNC_FINISHED = "EVENT_SYNC_FINISHED"
 
 const val EVENT_KEY_SIM_SLOT = "EVENT_KEY_SIM_SLOT"
 const val EVENT_KEY_PHONE_NUMBERS = "EVENT_KEY_PHONE_NUMBERS"

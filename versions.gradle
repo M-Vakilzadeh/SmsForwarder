@@ -2,8 +2,8 @@ import java.util.regex.Matcher
 import java.util.regex.Pattern
 
 def build_versions = [:]
-build_versions.version_code = 55
-build_versions.version_name = "3.5.5"
+build_versions.version_code = 56
+build_versions.version_name = "3.5.6"
 build_versions.min_sdk = 19
 build_versions.target_sdk = 33
 build_versions.build_tools = "33.0.1"
@@ -190,13 +190,12 @@ ext.isRelease = this.&isRelease
 //默认添加代码仓库路径
 static def addRepos(RepositoryHandler handler) {
     handler.mavenLocal()
-    //handler.google { url 'https://maven.aliyun.com/repository/google' }
-    //handler.mavenCentral { url 'https://maven.aliyun.com/repository/central' }
+    //Alibaba mirrors first: direct Google Maven is not reachable from the build network
+    handler.maven { url 'https://maven.aliyun.com/repository/google' }
+    handler.maven { url 'https://maven.aliyun.com/repository/central' }
     handler.google()
     handler.mavenCentral()
-    //handler.maven { url 'https://maven.aliyun.com/repository/google' }
-    //handler.maven { url 'https://maven.aliyun.com/repository/central' }
-    //handler.maven { url 'https://maven.aliyun.com/repository/public' }
+    handler.maven { url 'https://maven.aliyun.com/repository/public' }
     handler.maven { url "https://repo1.maven.org/maven2/" }
     handler.maven { url 'https://oss.sonatype.org/content/repositories/public' }
     handler.maven { url "https://jitpack.io" }

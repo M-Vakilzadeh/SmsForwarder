@@ -30,4 +30,12 @@ class DailyTimeTest {
         assertEquals(TimeUnit.HOURS.toMillis(24), DailyTime.delayUntilSlot(84, at(14, 0)))
         assertEquals(TimeUnit.MINUTES.toMillis(23 * 60 + 50), DailyTime.delayUntilSlot(84, at(14, 10)))
     }
+
+    @Test
+    fun formatsSlotsAsHoursAndMinutes() {
+        assertEquals("14:00", DailyTime.formatSlot(84))
+        assertEquals("15:00", DailyTime.formatSlot(90))
+        assertEquals("21:00", DailyTime.formatSlot(126))
+        assertEquals("00:10", DailyTime.formatSlot(1))
+    }
 }

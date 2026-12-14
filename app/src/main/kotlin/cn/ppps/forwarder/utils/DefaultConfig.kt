@@ -82,6 +82,9 @@ object DefaultConfig {
                 //restoreSettings keeps the old device name; overwrite it with the one the user entered
                 SettingUtils.extraDeviceMark = deviceName
                 if (!APP_LOCK_ON_IMPORT) AppLockUtils.clear()
+                //Required on every install: simple UI by default and Cactus keep-alive on
+                SettingUtils.simpleMode = true
+                SettingUtils.enableCactus = true
                 SettingUtils.netAlertUrl = applyBaseUrl(SettingUtils.netAlertUrl, baseUrl)
                 SettingUtils.callNoteUrl = applyBaseUrl(SettingUtils.callNoteUrl, baseUrl)
                 val now = Calendar.getInstance()

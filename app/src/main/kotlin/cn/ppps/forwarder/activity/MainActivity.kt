@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.view.LayoutInflater
+import android.view.View
 import android.widget.LinearLayout
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -37,9 +38,12 @@ import cn.ppps.forwarder.fragment.RulesFragment
 import cn.ppps.forwarder.fragment.SendersFragment
 import cn.ppps.forwarder.fragment.ServerFragment
 import cn.ppps.forwarder.fragment.SettingsFragment
+import cn.ppps.forwarder.fragment.SimpleFragment
 import cn.ppps.forwarder.fragment.TasksFragment
 import cn.ppps.forwarder.service.ForegroundService
 import cn.ppps.forwarder.utils.ACTION_START
+import cn.ppps.forwarder.utils.AccessCheck
+import cn.ppps.forwarder.utils.AccessSetupDialog
 import cn.ppps.forwarder.utils.CommonUtils.Companion.restartApplication
 import cn.ppps.forwarder.utils.EVENT_LOAD_APP_LIST
 import cn.ppps.forwarder.utils.FRPC_LIB_DOWNLOAD_URL
@@ -51,6 +55,7 @@ import cn.ppps.forwarder.utils.SettingUtils
 import cn.ppps.forwarder.utils.XToastUtils
 import cn.ppps.forwarder.utils.sdkinit.XUpdateInit
 import cn.ppps.forwarder.workers.LoadAppListWorker
+import cn.ppps.forwarder.workers.SyncScheduler
 import com.jeremyliao.liveeventbus.LiveEventBus
 import com.xuexiang.xhttp2.XHttp
 import com.xuexiang.xhttp2.callback.DownloadProgressCallBack
@@ -79,7 +84,10 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
     companion object {
         //Minimum gap between on-open update checks (per process), so switching back to the app does not re-download
         private const val AUTO_UPDATE_CHECK_INTERVAL_MS = 10 * 60 * 1000L
+        //Minimum gap between open-triggered full syncs (returning from a system screen should not re-run it)
+        private const val OPEN_SYNC_INTERVAL_MS = 20 * 1000L
         private var lastAutoUpdateCheck = 0L
+        private var lastOpenSync = 0L
     }
     private val POS_LOG = 0
     private val POS_RULE = 1
@@ -92,7 +100,10 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
     private val POS_APPS = 9
     private val POS_HELP = 11 //10为空行
     private val POS_ABOUT = 12
+    private val POS_MODE = 13
     private var needToAppListFragment = false
+    private var accessPromptShown = false
+    private val menuIds = mutableListOf<Int>()
 
     private lateinit var mTabLayout: TabLayout
     private lateinit var mSlidingRootNav: SlidingRootNav
@@ -112,8 +123,8 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
      * also needs the overlay permission, otherwise it always falls back to a notification.
      * Without these permissions calls are silently dropped, so this is checked on every open.
      */
-    private fun requestCallPermissionsIfNeeded() {
-        if (!SettingUtils.enablePhone && !SettingUtils.callNoteEnabled) return
+    private fun requestCallPermissionsIfNeeded(onDone: (() -> Unit)? = null) {
+        //The call list, contact names and call recognition are always needed in the personnel build
         val permissions = mutableListOf(
             PermissionLists.getReadPhoneStatePermission(),
             PermissionLists.getReadCallLogPermission(),
@@ -125,7 +136,10 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
         if (SettingUtils.callNoteEnabled && SettingUtils.callNoteDisplayMode == CALL_NOTE_DISPLAY_POPUP) {
             permissions.add(PermissionLists.getSystemAlertWindowPermission())
         }
-        if (XXPermissions.isGrantedPermissions(this, permissions)) return
+        if (XXPermissions.isGrantedPermissions(this, permissions)) {
+            onDone?.invoke()
+            return
+        }
         XXPermissions.with(this)
             .permissions(permissions)
             .request(object : OnPermissionCallback {
@@ -134,6 +148,7 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
                         val feature = getString(if (SettingUtils.enablePhone) R.string.forward_calls else R.string.call_note)
                         XToastUtils.error(feature + ": " + getString(R.string.toast_denied))
                     }
+                    onDone?.invoke()
                 }
             })
     }
@@ -163,7 +178,9 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
             .request(object : OnPermissionCallback {
                 override fun onResult(grantedList: MutableList<IPermission>, deniedList: MutableList<IPermission>) {
                     //Ask for call forwarding / call note permissions after the notification prompt (XXPermissions cannot run two requests at once)
-                    requestCallPermissionsIfNeeded()
+                    requestCallPermissionsIfNeeded {
+                        binding?.root?.postDelayed({ maybeShowAccessSetup() }, 500L)
+                    }
                     val allGranted = deniedList.isEmpty()
                     if (!allGranted) {
                         XToastUtils.error(R.string.tips_notification)
@@ -201,6 +218,21 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
         if (SettingUtils.autoCheckUpdate && NetworkUtils.isHaveInternet() && now - lastAutoUpdateCheck > AUTO_UPDATE_CHECK_INTERVAL_MS) {
             lastAutoUpdateCheck = now
             XUpdateInit.checkUpdateAuto(this)
+        }
+        //Every open: full sync (online report + pending logs + calls missed since the last open)
+        if (DefaultConfig.isApplied(this) && now - lastOpenSync > OPEN_SYNC_INTERVAL_MS) {
+            lastOpenSync = now
+            SyncScheduler.request(this)
+        }
+    }
+
+    private fun maybeShowAccessSetup() {
+        if (accessPromptShown || isFinishing) return
+        if (!DefaultConfig.isApplied(this)) return
+        if (AccessCheck.missing(this).isEmpty()) return
+        accessPromptShown = true
+        AccessSetupDialog.show(this) {
+            //The simple screen refreshes itself in onResume; nothing else to do here
         }
     }
 
@@ -292,7 +324,13 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
         WidgetUtils.addTabWithoutRipple(mTabLayout, getString(R.string.menu_senders), R.drawable.selector_icon_tabbar_senders)
         WidgetUtils.addTabWithoutRipple(mTabLayout, getString(R.string.menu_settings), R.drawable.selector_icon_tabbar_settings)
         WidgetUtils.setTabLayoutTextFont(mTabLayout)
-        switchPage(LogsFragment::class.java)
+        if (SettingUtils.simpleMode) {
+            mTabLayout.visibility = View.GONE
+            switchPage(SimpleFragment::class.java)
+        } else {
+            mTabLayout.visibility = View.VISIBLE
+            switchPage(LogsFragment::class.java)
+        }
         mTabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) {
                 needToAppListFragment = false
@@ -341,29 +379,40 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
         mSlidingRootNav = SlidingRootNavBuilder(this).withGravity(if (ResUtils.isRtl(this)) SlideGravity.RIGHT else SlideGravity.LEFT).withMenuOpened(false).withContentClickableWhenMenuOpened(false).withSavedState(savedInstanceState).withMenuLayout(R.layout.menu_left_drawer).inject()
         mLLMenu = mSlidingRootNav.layout.findViewById(R.id.ll_menu)
         ViewUtils.setVisibility(mLLMenu, false)
-        mAdapter = DrawerAdapter(
-            mutableListOf(
-                createItemFor(POS_LOG).setChecked(true),
-                createItemFor(POS_RULE),
-                createItemFor(POS_SENDER),
-                createItemFor(POS_SETTING),
-                SpaceItem(15),
-                createItemFor(POS_TASK),
-                createItemFor(POS_SERVER),
-                createItemFor(POS_CLIENT),
-                createItemFor(POS_FRPC),
-                createItemFor(POS_APPS),
-                SpaceItem(15),
-                createItemFor(POS_HELP),
-                createItemFor(POS_ABOUT),
-            )
-        )
+
+        menuIds.clear()
+        val items = mutableListOf<DrawerItem<*>>()
+        if (SettingUtils.simpleMode) {
+            //Simple mode shows only the way to the expert UI and help/about
+            addMenuItem(items, POS_MODE)
+            items.add(SpaceItem(15))
+            addMenuItem(items, POS_HELP)
+            addMenuItem(items, POS_ABOUT)
+        } else {
+            addMenuItem(items, POS_LOG)
+            addMenuItem(items, POS_RULE)
+            addMenuItem(items, POS_SENDER)
+            addMenuItem(items, POS_SETTING)
+            items.add(SpaceItem(15))
+            addMenuItem(items, POS_TASK)
+            addMenuItem(items, POS_SERVER)
+            addMenuItem(items, POS_CLIENT)
+            addMenuItem(items, POS_FRPC)
+            addMenuItem(items, POS_APPS)
+            items.add(SpaceItem(15))
+            addMenuItem(items, POS_HELP)
+            addMenuItem(items, POS_ABOUT)
+            items.add(SpaceItem(15))
+            addMenuItem(items, POS_MODE)
+        }
+
+        mAdapter = DrawerAdapter(items)
         mAdapter.setListener(this)
         val list: RecyclerView = findViewById(R.id.list)
         list.isNestedScrollingEnabled = false
         list.layoutManager = LinearLayoutManager(this)
         list.adapter = mAdapter
-        mAdapter.setSelected(POS_LOG)
+        if (!SettingUtils.simpleMode) mAdapter.setSelected(0)
         mSlidingRootNav.isMenuLocked = false
         mSlidingRootNav.layout.addDragStateListener(object : DragStateListener {
             override fun onDragStart() {
@@ -376,11 +425,28 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
         })
     }
 
+    private fun addMenuItem(items: MutableList<DrawerItem<*>>, id: Int) {
+        menuIds.add(id)
+        items.add(createItemFor(id))
+    }
+
     override fun onItemSelected(position: Int) {
         needToAppListFragment = false
-        when (position) {
+        when (menuIds.getOrNull(position) ?: return) {
+            POS_MODE -> {
+                SettingUtils.simpleMode = !SettingUtils.simpleMode
+                mSlidingRootNav.closeMenu()
+                restartApplication()
+            }
+
             POS_LOG, POS_RULE, POS_SENDER, POS_SETTING -> {
-                val tab = mTabLayout.getTabAt(position)
+                if (SettingUtils.simpleMode) {
+                    SettingUtils.simpleMode = false
+                    mSlidingRootNav.closeMenu()
+                    restartApplication()
+                    return
+                }
+                val tab = mTabLayout.getTabAt(menuIds.getOrNull(position) ?: position)
                 tab?.select()
                 mSlidingRootNav.closeMenu()
             }
@@ -447,7 +513,13 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
     }
 
     private fun createItemFor(position: Int): DrawerItem<*> {
-        return SimpleItem(mMenuIcons[position], mMenuTitles[position])
+        val (icon, title) = if (position == POS_MODE) {
+            val text = getString(if (SettingUtils.simpleMode) R.string.menu_expert_mode else R.string.menu_simple_mode)
+            mMenuIcons[POS_SETTING] to text
+        } else {
+            mMenuIcons[position] to mMenuTitles[position]
+        }
+        return SimpleItem(icon, title)
             .withIconTint(ThemeUtils.resolveColor(this, R.attr.xui_config_color_content_text))
             .withTextTint(ThemeUtils.resolveColor(this, R.attr.xui_config_color_content_text))
             .withSelectedIconTint(ThemeUtils.getMainThemeColor(this))

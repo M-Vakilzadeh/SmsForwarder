@@ -31,6 +31,8 @@ class KeepAliveUtils private constructor() {
 
         @RequiresApi(api = Build.VERSION_CODES.M)
         fun ignoreBatteryOptimization(activity: Activity) {
+            //No battery optimization switch before Android 6
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
             try {
                 if (isIgnoreBatteryOptimization(activity)) {
                     return

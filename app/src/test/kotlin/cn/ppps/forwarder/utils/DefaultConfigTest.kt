@@ -68,6 +68,15 @@ class DefaultConfigTest {
         assertEquals(true, map["net_alert_enabled"])
     }
 
+    //All ended-call types must be enabled, otherwise the on-open sync would never queue a call
+    @Test
+    fun asset_endedCallTypesAreEnabled() {
+        val map = SharedPreference.deSerialization<Map<String, Any>>(DefaultConfig.parse(template).settings)
+        assertEquals(true, map["enable_call_type_1"])
+        assertEquals(true, map["enable_call_type_2"])
+        assertEquals(true, map["enable_call_type_3"])
+    }
+
     //Calls use daily batch forwarding; the time is not in the config but taken at first setup, spreading devices out
     @Test
     fun asset_callsForwardedDailyAtFirstRunTime() {

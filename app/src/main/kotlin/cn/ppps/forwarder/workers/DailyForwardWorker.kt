@@ -7,8 +7,12 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import cn.ppps.forwarder.R
+import cn.ppps.forwarder.core.Core
 import cn.ppps.forwarder.entity.MsgInfo
 import cn.ppps.forwarder.receiver.CallReceiver
+import cn.ppps.forwarder.utils.CallHistory
+import cn.ppps.forwarder.utils.CallSyncPlanner
+import cn.ppps.forwarder.utils.LocalCallStatus
 import cn.ppps.forwarder.utils.BATCH_INTERVAL_DAILY
 import cn.ppps.forwarder.utils.FORWARD_TIMING_DAILY
 import cn.ppps.forwarder.utils.Log
@@ -60,17 +64,20 @@ class DailyForwardWorker(context: Context, params: WorkerParameters) : Coroutine
 
     private fun forwardCalls(windowStart: Long) {
         val callList = PhoneUtils.getCallInfoList(0, MAX_ROWS, 0, null)
+        //Skip calls that already have a local record (queued in real time or by an earlier sync/batch).
+        //Their logs are retried by the sweep, so re-queueing them here would duplicate the request.
+        val local = Core.msg.getCallMessagesSince(windowStart).map {
+            LocalCallStatus(it.msg.from, it.msg.callDateLong, CallHistory.statusOf(it.logsList.map { log -> log.forwardStatus }))
+        }
+        val enabledTypes = mutableSetOf<Int>()
+        if (SettingUtils.enablePhone) {
+            if (SettingUtils.enableCallType1) enabledTypes.add(1)
+            if (SettingUtils.enableCallType2) enabledTypes.add(2)
+            if (SettingUtils.enableCallType3) enabledTypes.add(3)
+        }
+        val newCalls = CallSyncPlanner.selectNewCalls(callList, local, windowStart, enabledTypes)
         var count = 0
-        for (callInfo in callList) {
-            if (callInfo.dateLong < windowStart) continue
-            //只处理 1.来电 2.去电 3.未接（与实时通话转发语义一致）；CallLog 的 4/5/6=语音信箱/拒接/拦截，跳过
-            if (callInfo.type !in 1..3) continue
-            //尊重通话类型开关
-            if ((callInfo.type == 1 && !SettingUtils.enableCallType1)
-                || (callInfo.type == 2 && !SettingUtils.enableCallType2)
-                || (callInfo.type == 3 && !SettingUtils.enableCallType3)
-            ) continue
-
+        for (callInfo in newCalls) {
             val simSlot = callInfo.simId
             val simInfo = when (simSlot) {
                 0 -> "SIM1_" + SettingUtils.extraSim1

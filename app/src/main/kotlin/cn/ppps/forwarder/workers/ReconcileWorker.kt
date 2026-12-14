@@ -10,7 +10,10 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import cn.ppps.forwarder.core.Core
 import cn.ppps.forwarder.entity.CallInfo
+import cn.ppps.forwarder.utils.CallHistory
+import cn.ppps.forwarder.utils.CallSyncPlanner
 import cn.ppps.forwarder.utils.Log
 import cn.ppps.forwarder.utils.PhoneUtils
 import cn.ppps.forwarder.utils.SettingUtils
@@ -50,7 +53,12 @@ class ReconcileWorker(context: Context, params: WorkerParameters) : CoroutineWor
             val deviceMark = SettingUtils.extraDeviceMark
 
             val windowStart = System.currentTimeMillis() - WINDOW_MILLIS
-            val calls = PhoneUtils.getCallInfoList(0, MAX_ROWS, 0, null).filter { it.dateLong >= windowStart }
+            //Never re-send a call that already has a successful local log
+            val delivered = Core.msg.getCallMessagesSince(windowStart)
+                .filter { CallHistory.statusOf(it.logsList.map { log -> log.forwardStatus }) == CallHistory.SENT }
+                .mapTo(HashSet()) { CallSyncPlanner.key(it.msg.from, it.msg.callDateLong) }
+            val calls = PhoneUtils.getCallInfoList(0, MAX_ROWS, 0, null)
+                .filter { it.dateLong >= windowStart && CallSyncPlanner.key(it.number, it.dateLong) !in delivered }
             if (calls.isEmpty()) {
                 Log.i(TAG, "对账：窗口内无通话记录")
                 return@withContext Result.success()

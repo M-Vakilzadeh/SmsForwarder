@@ -49,6 +49,17 @@ class SendWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 }
 
                 val msgInfo = Gson().fromJson(msgInfoJson, MsgInfo::class.java)
+
+                //A finished call is identified by its number + real call time. The real-time path, the
+                //daily batch and the open/manual sync can all reach the same call: only the first one
+                //creates a log, so the server never receives a duplicate record from this device.
+                if (msgInfo.type == "call" && msgInfo.callDateLong > 0L &&
+                    Core.msg.hasCall(msgInfo.from, msgInfo.callDateLong)
+                ) {
+                    Log.d(TAG, "Skipping already recorded call ${msgInfo.from} at ${msgInfo.callDateLong}")
+                    return@withContext Result.success()
+                }
+
                 //【注意】卡槽id：-1=获取失败、0=卡槽1、1=卡槽2，但是 Rule 表里存的是 SIM1/SIM2
                 val simSlot = "SIM" + (msgInfo.simSlot + 1)
 
@@ -107,7 +118,11 @@ class SendWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                     it.callLogMissing = msgInfo.callLogMissing
                     it.ringSeconds = msgInfo.ringSeconds
                 }
-                val msgId = Core.msg.insert(msg)
+                val msgId = Core.msg.insertCallOnce(msg)
+                if (msgId == 0L) {
+                    Log.d(TAG, "Another worker already recorded this call; skipping duplicate")
+                    return@withContext Result.success()
+                }
                 for (rule in ruleListMatched) {
                     val sender = rule.senderList[0]
                     if (isSilentPeriod) {

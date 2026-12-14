@@ -1249,6 +1249,7 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/layout_app_lock"
                 style="@style/BarStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

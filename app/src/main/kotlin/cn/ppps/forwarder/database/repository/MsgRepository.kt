@@ -10,11 +10,18 @@ class MsgRepository(private val msgDao: MsgDao) {
     suspend fun insert(msg: Msg): Long = msgDao.insert(msg)
 
     @WorkerThread
+    suspend fun insertCallOnce(msg: Msg): Long = msgDao.insertCallOnce(msg)
+
+    @WorkerThread
     fun delete(id: Long) = msgDao.delete(id)
 
     fun deleteAll() = msgDao.deleteAll()
 
     @WorkerThread
     fun deleteTimeAgo(time: Long) = msgDao.deleteTimeAgo(time)
+
+    fun getCallMessagesSince(since: Long) = msgDao.getCallMessagesSince(since)
+
+    fun hasCall(from: String, date: Long): Boolean = msgDao.countCall(from, date) > 0
 
 }

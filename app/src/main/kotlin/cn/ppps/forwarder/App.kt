@@ -17,10 +17,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.multidex.MultiDex
 import androidx.work.Configuration
 import androidx.work.WorkManager
-import cn.ppps.forwarder.activity.AppLockActivity
-import cn.ppps.forwarder.activity.CallNoteActivity
 import cn.ppps.forwarder.activity.MainActivity
-import cn.ppps.forwarder.activity.SplashActivity
 import cn.ppps.forwarder.core.Core
 import cn.ppps.forwarder.database.AppDatabase
 import cn.ppps.forwarder.database.repository.FrpcRepository
@@ -169,35 +166,6 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
         MultiDex.install(this)
     }
 
-    //应用锁全局门禁：设了密码且未解锁时，任何非锁屏/非闪屏界面一到前台就盖上锁屏；整个 App 退到后台则要求重新解锁
-    private fun registerAppLockGate() {
-        registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
-            private var startedCount = 0
-            override fun onActivityStarted(activity: android.app.Activity) {
-                startedCount++
-                if (AppLockUtils.isLockSet() && !appUnlocked
-                    && activity !is AppLockActivity && activity !is SplashActivity
-                    //通话备注表单只写备注、不涉及设置，不应让业务员每通电话都输一次密码
-                    && activity !is CallNoteActivity
-                ) {
-                    activity.startActivity(Intent(activity, AppLockActivity::class.java))
-                }
-            }
-
-            override fun onActivityStopped(activity: android.app.Activity) {
-                startedCount--
-                //整个 App 退到后台，重置解锁状态
-                if (startedCount <= 0) appUnlocked = false
-            }
-
-            override fun onActivityCreated(activity: android.app.Activity, savedInstanceState: Bundle?) {}
-            override fun onActivityResumed(activity: android.app.Activity) {}
-            override fun onActivityPaused(activity: android.app.Activity) {}
-            override fun onActivitySaveInstanceState(activity: android.app.Activity, outState: Bundle) {}
-            override fun onActivityDestroyed(activity: android.app.Activity) {}
-        })
-    }
-
     override fun onCreate() {
         super.onCreate()
 
@@ -232,9 +200,8 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
             context = applicationContext
             initLibs()
 
-            //应用锁：注册全局 Activity 生命周期回调，设了密码且未解锁时，任何界面前台即弹出锁屏；
-            //整个 App 退到后台则重置为未解锁，返回时需再次输入。放在最前，各模式都生效。
-            registerAppLockGate()
+            //No app-lock password: this build is for personnel and must open without a code
+            AppLockUtils.clear()
 
             //纯客户端模式
             if (SettingUtils.enablePureClientMode) return
@@ -341,7 +308,9 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
             //靠近听筒关屏
             ProximitySensorScreenHelper.refresh(this)
             //Cactus 集成双进程前台服务，JobScheduler，onePix(一像素)，WorkManager，无声音乐
-            if (SettingUtils.enableCactus) {
+            //Required keep-alive mode: always on for this personnel build
+            SettingUtils.enableCactus = true
+            run {
                 //注册广播监听器
                 registerReceiver(CactusReceiver(), IntentFilter().apply {
                     addAction(Cactus.CACTUS_WORK)
@@ -437,15 +406,8 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
             MultiLanguages.setAppLanguage(this, AppLocale.LOCALE)
         }
         switchLanguage(AppLocale.LOCALE)
-        disableAppLockOnceForUpdate()
-    }
-
-    private fun disableAppLockOnceForUpdate() {
-        val prefs = getSharedPreferences("app_lock_migration", Context.MODE_PRIVATE)
-        if (AppLockUtils.shouldDisableForUpdate(prefs.getBoolean("disabled_v1", false))) {
-            AppLockUtils.clear()
-            prefs.edit().putBoolean("disabled_v1", true).apply()
-        }
+        //No app-lock password in this build
+        AppLockUtils.clear()
     }
 
     @SuppressLint("CheckResult")

@@ -122,6 +122,17 @@ class SettingUtils private constructor() {
         //最近一次转发成功的时间戳（毫秒），供心跳上报
         var lastForwardSuccessTime: Long by SharedPreference(SP_LAST_FORWARD_SUCCESS_TIME, 0L)
 
+        //Simple mode is the default; the full expert UI is opened from the left menu
+        var simpleMode: Boolean by SharedPreference(SP_SIMPLE_MODE, true)
+
+        //Last successful online report and last completed sync, shown on the simple screen
+        var lastOnlineTime: Long by SharedPreference(SP_LAST_ONLINE_TIME, 0L)
+        var lastSyncTime: Long by SharedPreference(SP_LAST_SYNC_TIME, 0L)
+
+        //The person was sent to the OEM autostart screen / restricted-settings screen
+        var autostartConfirmed: Boolean by SharedPreference(SP_AUTOSTART_CONFIRMED, false)
+        var restrictedConfirmed: Boolean by SharedPreference(SP_RESTRICTED_CONFIRMED, false)
+
         //应用锁密码哈希（SHA-256），空=未设锁
         var appLockHash: String by SharedPreference(SP_APP_LOCK_HASH, "")
 

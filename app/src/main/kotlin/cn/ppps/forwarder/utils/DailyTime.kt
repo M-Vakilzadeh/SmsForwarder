@@ -1,6 +1,7 @@
 package cn.ppps.forwarder.utils
 
 import java.util.Calendar
+import java.util.Locale
 
 /**
  * Time-of-day slot for "daily at a set time": the day is cut into 144 ten-minute slots
@@ -9,6 +10,11 @@ import java.util.Calendar
 object DailyTime {
 
     fun slotOf(hour: Int, minute: Int): Int = (hour * 60 + minute) / 10
+
+    fun formatSlot(slot: Int): String {
+        val totalMinutes = slot * 10
+        return String.format(Locale.US, "%02d:%02d", totalMinutes / 60, totalMinutes % 60)
+    }
 
     //Milliseconds until the next occurrence of the slot; if it has passed or is now, the next one is tomorrow
     fun delayUntilSlot(slot: Int, now: Calendar = Calendar.getInstance()): Long {

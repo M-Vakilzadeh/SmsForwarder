@@ -45,6 +45,22 @@ interface MsgDao {
     @Query("SELECT count(*) FROM Msg where type=:type")
     fun count(type: String): Single<Int>
 
+    //Calls captured locally since the given call timestamp, with their delivery logs
+    @Transaction
+    @Query("SELECT * FROM Msg WHERE type='call' AND call_date_long >= :since ORDER BY call_date_long DESC")
+    fun getCallMessagesSince(since: Long): List<MsgAndLogs>
+
+    //Used to avoid queueing the same call twice (real-time, daily batch and manual sync can overlap)
+    @Query("SELECT count(*) FROM Msg WHERE type='call' AND `from`=:from AND call_date_long=:date")
+    fun countCall(from: String, date: Long): Int
+
+    //Atomic check+insert: two workers for the same call cannot both create a record
+    @Transaction
+    suspend fun insertCallOnce(msg: Msg): Long {
+        if (msg.type == "call" && msg.callDateLong > 0L && countCall(msg.from, msg.callDateLong) > 0) return 0L
+        return insert(msg)
+    }
+
     @Transaction
     @Query("SELECT * FROM Msg WHERE type = :type ORDER BY id DESC")
     fun pagingSource(type: String): PagingSource<Int, MsgAndLogs>

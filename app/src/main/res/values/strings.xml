@@ -1350,4 +1350,66 @@
     <string name="default_config_next">Next</string>
     <string name="default_config_done">Setup complete. The app needs to restart to apply it.</string>
     <string name="call_note_batch_time_label">Daily send time</string>
+
+    <!-- Simple mode (default for personnel) -->
+    <string name="menu_simple_mode">Simple mode</string>
+    <string name="menu_expert_mode">Expert mode</string>
+    <string name="simple_title">Calls</string>
+    <string name="simple_base_url">Server: %1$s</string>
+    <string name="simple_not_configured">Not configured</string>
+    <string name="simple_sync_now">Sync now</string>
+    <string name="simple_syncing">Syncing…</string>
+    <string name="simple_synced_just_now">Synced just now</string>
+    <string name="simple_sync_failed">Sync failed. Check the connection and server.</string>
+    <string name="simple_last_sync">Last sync: %1$s</string>
+    <string name="simple_last_online">Last online: %1$s</string>
+    <string name="simple_never">Never</string>
+    <string name="simple_just_now">Just now</string>
+    <string name="simple_minutes_ago">%1$d min ago</string>
+    <string name="simple_calls_count">%1$d calls</string>
+    <string name="simple_no_calls">No calls</string>
+    <string name="simple_filter_all_dates">All dates</string>
+    <string name="simple_filter_date">Date: %1$s</string>
+    <string name="simple_filter_title">Filter by Persian date</string>
+    <string name="simple_batch_daily">Unsent calls are sent together daily at %1$s</string>
+    <string name="simple_batch_interval">Unsent calls are sent together every %1$d minutes</string>
+    <string name="simple_batch_realtime">Calls are sent as soon as they end</string>
+    <string name="simple_status_sent">Sent</string>
+    <string name="simple_status_pending">Pending</string>
+    <string name="simple_status_failed">Not sent</string>
+    <string name="simple_duration">%1$ds</string>
+    <string name="simple_ring_duration">Ring %1$ds</string>
+    <string name="simple_access_ok">All required access is enabled</string>
+    <string name="simple_access_missing">Setup needed: %1$d item(s) — tap to fix</string>
+    <string name="simple_permission_needed">Call log permission is required to show calls</string>
+    <string name="simple_sync_waiting">Waiting for a network connection…</string>
+
+    <!-- Required access dialog -->
+    <string name="access_title">Required access</string>
+    <string name="access_summary">This app must keep running to send calls. Please enable every item below.</string>
+    <string name="access_notifications">Notifications</string>
+    <string name="access_notifications_tip">Required for the always-on service and update notifications.</string>
+    <string name="access_phone_state">Phone state</string>
+    <string name="access_phone_state_tip">Required to recognize incoming and outgoing calls.</string>
+    <string name="access_call_log">Call log</string>
+    <string name="access_call_log_tip">Required to read the phone\'s calls and send them to the server.</string>
+    <string name="access_contacts">Contacts</string>
+    <string name="access_contacts_tip">Required to show contact names in the call list.</string>
+    <string name="access_battery">Battery optimization off</string>
+    <string name="access_battery_tip">Required so Android does not stop syncing when the screen is off.</string>
+    <string name="access_autostart">Autostart</string>
+    <string name="access_autostart_tip">%1$s\nTap to open the autostart settings and allow this app.</string>
+    <string name="access_cactus">Cactus keep-alive</string>
+    <string name="access_cactus_tip">Enabled automatically. Keeps the app alive in the background.</string>
+    <string name="access_cactus_restart">Keep-alive enabled. Reopen the app to start it.</string>
+    <string name="access_restricted">Restricted settings</string>
+    <string name="access_restricted_tip">Android 13+: open App info, tap the three-dot menu, choose \"Allow restricted settings\".\nTap to open App info.</string>
+    <string name="access_granted">Enabled</string>
+    <string name="access_missing">Action needed</string>
+    <string name="access_request">Allow permissions</string>
+    <string name="access_mark_fixed">I enabled the rest</string>
+    <string name="access_close">Close</string>
+    <string name="access_open">Open</string>
+    <string name="access_denied">Some permissions were not granted. Please allow them for the app to work.</string>
+    <string name="access_batch_note">Unsent calls are sent together at %1$s</string>
 </resources>

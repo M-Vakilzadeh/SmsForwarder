@@ -12,6 +12,9 @@
    tag `v<version>.<YYMMDD>`, then create a GitHub release with the universal APK
    (`build/app/outputs/apk/release/SmsF_<version>*_universal_release.apk`) attached:
    `gh release create <tag> <apk> --repo M-Vakilzadeh/SmsForwarder --title ... --notes ...`.
+4. **Version name carries the Jalali build date/time**: append it so users know when the build is
+   from, e.g. `version_name = "3.5.9 (1405/09/23 14:30)"`; use the same suffix in the GitHub
+   release title.
 
 ## Language
 

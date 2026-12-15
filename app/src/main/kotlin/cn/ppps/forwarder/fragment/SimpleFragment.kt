@@ -51,6 +51,9 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
     private var range: DateRange? = DateRange.today()
     private var allCalls: List<SimpleCall> = emptyList()
     private var loadJob: Job? = null
+    private var syncActive = false
+    private var syncFailed = false
+    private var syncJustFinished = false
     private val refreshHandler = Handler(Looper.getMainLooper())
     private val refreshRunnable = object : Runnable {
         override fun run() {
@@ -84,15 +87,16 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
 
         LiveEventBus.get(EVENT_SYNC_FINISHED, Boolean::class.java).observe(viewLifecycleOwner) { ok ->
             if (binding == null) return@observe
-            binding!!.progressSync.visibility = View.GONE
-            binding!!.btnSync.isEnabled = true
-            if (ok) {
-                binding!!.tvSyncState.text = getString(R.string.simple_synced_just_now)
-                loadCalls()
-            } else {
-                binding!!.tvSyncState.text = getString(R.string.simple_sync_failed)
-            }
+            syncFailed = !ok
+            syncJustFinished = ok
+            if (ok) loadCalls()
             renderHeader()
+        }
+
+        //Standard button state: disabled with a spinner while the worker is queued/running
+        SyncScheduler.observe(requireContext()).observe(viewLifecycleOwner) { infos ->
+            syncActive = SyncScheduler.isActive(infos)
+            renderSyncState()
         }
     }
 
@@ -126,18 +130,27 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
     }
 
     private fun syncNow() {
-        if (binding == null) return
-        binding!!.tvSyncState.text = getString(R.string.simple_syncing)
-        binding!!.progressSync.visibility = View.VISIBLE
+        if (binding == null || syncActive) return
+        //Throttled inside SyncScheduler: extra taps within the cooldown are ignored, so one click = one sync
+        if (!SyncScheduler.request(App.context)) return
+        syncActive = true
+        syncFailed = false
+        syncJustFinished = false
         binding!!.btnSync.isEnabled = false
-        SyncScheduler.request(App.context)
-        binding!!.root.postDelayed({
-            if (binding != null && binding!!.progressSync.visibility == View.VISIBLE) {
-                binding!!.progressSync.visibility = View.GONE
-                binding!!.btnSync.isEnabled = true
-                binding!!.tvSyncState.text = getString(R.string.simple_sync_waiting)
-            }
-        }, TimeUnit.SECONDS.toMillis(20))
+        binding!!.progressSync.visibility = View.VISIBLE
+        binding!!.tvSyncState.text = getString(R.string.simple_syncing)
+    }
+
+    private fun renderSyncState() {
+        val binding = binding ?: return
+        binding.btnSync.isEnabled = !syncActive
+        binding.progressSync.visibility = if (syncActive) View.VISIBLE else View.GONE
+        binding.tvSyncState.text = when {
+            syncActive -> getString(R.string.simple_syncing)
+            syncFailed -> getString(R.string.simple_sync_failed)
+            syncJustFinished -> getString(R.string.simple_synced_just_now)
+            else -> getString(R.string.simple_last_sync, relativeTime(SettingUtils.lastSyncTime))
+        }
     }
 
     private fun renderHeader() {
@@ -148,7 +161,7 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
             R.string.simple_base_url,
             baseUrl.ifBlank { getString(R.string.simple_not_configured) }
         )
-        binding!!.tvSyncState.text = getString(R.string.simple_last_sync, relativeTime(SettingUtils.lastSyncTime))
+        renderSyncState()
         binding!!.tvOnlineState.text = getString(R.string.simple_last_online, relativeTime(SettingUtils.lastOnlineTime))
         binding!!.tvBatch.text = BatchSchedule.text(requireContext())
 

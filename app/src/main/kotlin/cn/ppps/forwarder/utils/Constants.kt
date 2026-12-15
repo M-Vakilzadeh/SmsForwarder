@@ -115,6 +115,7 @@ const val SP_LAST_VERSION_CODE = "last_version_code"
 //Last successful online (heartbeat) report and last completed manual/open sync
 const val SP_LAST_ONLINE_TIME = "last_online_time"
 const val SP_LAST_SYNC_TIME = "last_sync_time"
+const val SP_LAST_SYNC_REQUEST_TIME = "last_sync_request_time"
 
 //The one-time upload of the whole call log after the first setup has finished
 const val SP_CALL_HISTORY_SEEDED = "call_history_seeded"

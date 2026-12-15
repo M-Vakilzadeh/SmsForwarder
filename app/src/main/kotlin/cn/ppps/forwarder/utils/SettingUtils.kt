@@ -129,6 +129,7 @@ class SettingUtils private constructor() {
         //Last successful online report and last completed sync, shown on the simple screen
         var lastOnlineTime: Long by SharedPreference(SP_LAST_ONLINE_TIME, 0L)
         var lastSyncTime: Long by SharedPreference(SP_LAST_SYNC_TIME, 0L)
+        var lastSyncRequestTime: Long by SharedPreference(SP_LAST_SYNC_REQUEST_TIME, 0L)
 
         //Set after the first sync has queued the whole call log; later syncs use the routine window
         var callHistorySeeded: Boolean by SharedPreference(SP_CALL_HISTORY_SEEDED, false)

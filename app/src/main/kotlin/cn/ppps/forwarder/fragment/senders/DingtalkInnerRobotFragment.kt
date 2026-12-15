@@ -257,7 +257,7 @@ class DingtalkInnerRobotFragment : BaseFragment<FragmentSendersDingtalkInnerRobo
             else -> Proxy.Type.DIRECT
         }
         val proxyHost = binding!!.etProxyHost.text.toString().trim()
-        val proxyPort = binding!!.etProxyPort.text.toString().trim()
+        val proxyPort = cn.ppps.forwarder.utils.DigitsUtils.toAsciiDigits(binding!!.etProxyPort.text.toString().trim())
 
         if (proxyType != Proxy.Type.DIRECT && (TextUtils.isEmpty(proxyHost) || TextUtils.isEmpty(proxyPort))) {
             throw Exception(getString(R.string.invalid_host_or_port))

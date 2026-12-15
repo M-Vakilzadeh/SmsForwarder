@@ -28,13 +28,13 @@ import cn.ppps.forwarder.utils.ACTION_START
 import cn.ppps.forwarder.utils.ACTION_STOP
 import cn.ppps.forwarder.utils.ACTION_STOP_ALARM
 import cn.ppps.forwarder.utils.ACTION_UPDATE_NOTIFICATION
+import cn.ppps.forwarder.utils.AppLocale
 import cn.ppps.forwarder.utils.CommonUtils
 import cn.ppps.forwarder.utils.EVENT_ALARM_ACTION
 import cn.ppps.forwarder.utils.EVENT_FRPC_RUNNING_ERROR
 import cn.ppps.forwarder.utils.EVENT_FRPC_RUNNING_SUCCESS
 import cn.ppps.forwarder.utils.EXTRA_UPDATE_NOTIFICATION
 import cn.ppps.forwarder.utils.FRONT_CHANNEL_ID
-import cn.ppps.forwarder.utils.FRONT_CHANNEL_NAME
 import cn.ppps.forwarder.utils.FRONT_NOTIFY_ID
 import cn.ppps.forwarder.utils.FlashUtils
 import cn.ppps.forwarder.utils.INTENT_FRPC_APPLY_FILE
@@ -349,18 +349,7 @@ class ForegroundService : Service() {
 
     private fun createNotificationChannel() {
         notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val importance = NotificationManager.IMPORTANCE_HIGH
-            val notificationChannel = NotificationChannel(FRONT_CHANNEL_ID, FRONT_CHANNEL_NAME, importance)
-            notificationChannel.description = getString(R.string.notification_content)
-            notificationChannel.enableLights(true)
-            notificationChannel.lightColor = Color.GREEN
-            notificationChannel.vibrationPattern = longArrayOf(0, 1000, 500, 1000)
-            notificationChannel.enableVibration(true)
-            if (notificationManager != null) {
-                notificationManager!!.createNotificationChannel(notificationChannel)
-            }
-        }
+        cn.ppps.forwarder.utils.ForegroundNotificationChannel.ensure(this)
     }
 
     private fun createNotification(content: String, largeIconResId: Int? = null, showStopButton: Boolean = false): Notification {
@@ -368,7 +357,14 @@ class ForegroundService : Service() {
         val flags = if (Build.VERSION.SDK_INT >= 30) PendingIntent.FLAG_IMMUTABLE else PendingIntent.FLAG_UPDATE_CURRENT
         val pendingIntent = PendingIntent.getActivity(this, 0, notificationIntent, flags)
 
-        val builder = NotificationCompat.Builder(this, FRONT_CHANNEL_ID).setContentTitle(getString(R.string.app_name)).setContentText(content).setSmallIcon(R.drawable.ic_forwarder).setContentIntent(pendingIntent).setWhen(System.currentTimeMillis())
+        val ui = AppLocale.localizedContext(this)
+        val builder = NotificationCompat.Builder(this, cn.ppps.forwarder.utils.ForegroundNotificationChannel.id())
+            .setContentTitle(ui.getString(R.string.app_name))
+            .setContentText(content)
+            .setSmallIcon(R.drawable.ic_forwarder)
+            .setContentIntent(pendingIntent)
+            .setWhen(System.currentTimeMillis())
+            .setOnlyAlertOnce(true)
 
         // 设置大图标（可选）
         if (largeIconResId != null) {
@@ -383,7 +379,7 @@ class ForegroundService : Service() {
                 action = ACTION_STOP_ALARM
             }
             val stopPendingIntent = PendingIntent.getService(this, 0, stopIntent, flags)
-            builder.addAction(R.drawable.ic_stop, getString(R.string.stop), stopPendingIntent)
+            builder.addAction(R.drawable.ic_stop, ui.getString(R.string.stop), stopPendingIntent)
         }
 
         return builder.build()

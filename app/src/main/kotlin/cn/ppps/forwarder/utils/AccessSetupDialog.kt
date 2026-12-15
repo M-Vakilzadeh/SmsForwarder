@@ -37,6 +37,7 @@ object AccessSetupDialog {
             dialog?.dismiss()
             ServerSetupDialog.show(activity) { onDismiss?.invoke() }
         }
+        addVibrationRow(activity, container)
         addText(activity, container, activity.getString(R.string.access_summary), 13f, "#37474F")
         addText(activity, container, BatchSchedule.text(activity), 12f, "#546E7A")
 
@@ -90,6 +91,23 @@ object AccessSetupDialog {
         )
         row.tvAccessValue.setText(R.string.server_setup_edit)
         row.root.setOnClickListener { onEdit() }
+    }
+
+    private fun addVibrationRow(activity: Activity, container: android.widget.LinearLayout) {
+        val row = ItemAccessRowBinding.inflate(LayoutInflater.from(activity), container, true)
+        row.imgAccessStatus.setImageResource(R.drawable.ic_vibration)
+        row.tvAccessName.setText(R.string.notification_vibration)
+        row.tvAccessDetail.setText(R.string.notification_vibration_tip)
+        fun render() {
+            row.tvAccessValue.setText(if (SettingUtils.enableNotificationVibration) R.string.enable else R.string.disable)
+        }
+        render()
+        row.root.setOnClickListener {
+            SettingUtils.enableNotificationVibration = !SettingUtils.enableNotificationVibration
+            ForegroundNotificationChannel.ensure(activity)
+            render()
+            XToastUtils.info(R.string.need_to_restart)
+        }
     }
 
     private fun bindRow(activity: Activity, row: ItemAccessRowBinding, id: AccessId) {

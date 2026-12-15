@@ -40,6 +40,7 @@ import cn.ppps.forwarder.databinding.FragmentSettingsBinding
 import cn.ppps.forwarder.entity.SimInfo
 import cn.ppps.forwarder.fragment.client.CloneFragment
 import cn.ppps.forwarder.receiver.BootCompletedReceiver
+import cn.ppps.forwarder.utils.AppLocale
 import cn.ppps.forwarder.utils.AppLockUtils
 import cn.ppps.forwarder.utils.AutoStartUtils
 import cn.ppps.forwarder.utils.BATCH_INTERVAL_DAILY
@@ -237,9 +238,31 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding?>(), View.OnClickL
         switchDebugMode(binding!!.sbDebugMode)
         //No app-lock password in this personnel build
         binding!!.layoutAppLock.visibility = View.GONE
-        //多语言设置
+        //Language selection (system / English / Persian)
+        initLanguageSetting()
 
         initViewsFinished = true
+    }
+
+    private fun initLanguageSetting() {
+        val b = binding ?: return
+        val selected = AppLocale.normalizeTag(SettingUtils.appLanguageTag)
+        val checked = when (selected) {
+            AppLocale.TAG_ENGLISH -> R.id.rb_main_language_en
+            AppLocale.TAG_PERSIAN -> R.id.rb_main_language_fa
+            else -> R.id.rb_main_language_auto
+        }
+        b.rgMainLanguages.check(checked)
+        b.rgMainLanguages.setOnCheckedChangeListener { _: RadioGroup?, id: Int ->
+            val tag = when (id) {
+                R.id.rb_main_language_en -> AppLocale.TAG_ENGLISH
+                R.id.rb_main_language_fa -> AppLocale.TAG_PERSIAN
+                else -> AppLocale.TAG_SYSTEM
+            }
+            if (tag != AppLocale.normalizeTag(SettingUtils.appLanguageTag)) {
+                AppLocale.apply(requireContext(), tag)
+            }
+        }
     }
 
     override fun onResume() {
@@ -1398,7 +1421,7 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding?>(), View.OnClickL
             override fun afterTextChanged(s: Editable) {
                 val v = etSubidSim1.text.toString()
                 SettingUtils.subidSim1 = if (!TextUtils.isEmpty(v)) {
-                    v.toInt()
+                    cn.ppps.forwarder.utils.DigitsUtils.parseIntOrNull(v) ?: 1
                 } else {
                     1
                 }
@@ -1415,7 +1438,7 @@ class SettingsFragment : BaseFragment<FragmentSettingsBinding?>(), View.OnClickL
             override fun afterTextChanged(s: Editable) {
                 val v = etSubidSim2.text.toString()
                 SettingUtils.subidSim2 = if (!TextUtils.isEmpty(v)) {
-                    v.toInt()
+                    cn.ppps.forwarder.utils.DigitsUtils.parseIntOrNull(v) ?: 2
                 } else {
                     2
                 }

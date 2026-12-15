@@ -232,7 +232,7 @@ class ActionWorker(context: Context, params: WorkerParameters) : CoroutineWorker
 
                     TASK_ACTION_FRPC -> {
                         if (!App.FrpclibInited) {
-                            writeLog("还未下载Frpc库")
+                            writeLog(getString(R.string.frpc_lib_not_downloaded))
                             continue
                         }
                         val frpcSetting = Gson().fromJson(action.setting, FrpcSetting::class.java)
@@ -246,7 +246,7 @@ class ActionWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                         }
 
                         if (frpcList.isEmpty()) {
-                            writeLog("没有需要操作的Frpc")
+                            writeLog(getString(R.string.frpc_no_action_needed))
                             continue
                         }
 

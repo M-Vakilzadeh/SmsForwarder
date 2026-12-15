@@ -210,7 +210,7 @@ class GotifyFragment : BaseFragment<FragmentSendersGotifyBinding?>(), View.OnCli
         }
 
         val title = binding!!.etTitleTemplate.text.toString().trim()
-        val priority = binding!!.etPriority.text.toString().trim()
+        val priority = cn.ppps.forwarder.utils.DigitsUtils.toAsciiDigits(binding!!.etPriority.text.toString().trim())
 
         return GotifySetting(webServer, title, priority)
     }

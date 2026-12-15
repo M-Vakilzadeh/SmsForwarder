@@ -117,6 +117,13 @@ const val SP_LAST_ONLINE_TIME = "last_online_time"
 const val SP_LAST_SYNC_TIME = "last_sync_time"
 const val SP_LAST_SYNC_REQUEST_TIME = "last_sync_request_time"
 
+//Selected UI language tag: "" = follow system, "en" = English, "fa" = Persian
+const val SP_APP_LANGUAGE_TAG = "app_language_tag"
+
+//Foreground-service notification vibration; off by default
+const val SP_ENABLE_NOTIFICATION_VIBRATION = "enable_notification_vibration"
+const val DEFAULT_NOTIFICATION_VIBRATION = false
+
 //The one-time upload of the whole call log after the first setup has finished
 const val SP_CALL_HISTORY_SEEDED = "call_history_seeded"
 

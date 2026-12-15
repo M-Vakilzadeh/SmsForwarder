@@ -122,20 +122,20 @@
     <string name="about_app_version_tips" formatted="false">Version Name: %s\nVersion Code: %s\nBuild Time: %s\nGit Commit ID: %s</string>
     <string name="about_cache_size">Cache Size: %s</string>
     <string name="about_frpc_version">FrpcVer: %s</string>
-    <string name="about_item_wechat_miniprogram" formatted="false">WeChat MiniProgram</string>
+    <string name="about_item_wechat_miniprogram" translatable="false" formatted="false">WeChat MiniProgram</string>
     <string name="about_cache_purged">Cache cleared</string>
     <string name="about_frpc_deleted">Frpc Deleted, App restarting</string>
     <string name="about_copyright">© %1$s PPPSCN All rights reserved.</string>
     <string name="about_item_open_source">OpenSource Repo</string>
-    <string name="about_item_github">GitHub</string>
-    <string name="about_item_gitee">Gitee</string>
+    <string name="about_item_github" translatable="false">GitHub</string>
+    <string name="about_item_gitee" translatable="false">Gitee</string>
     <string name="about_item_donation_link">Reward List</string>
-    <string name="url_project_github">https://github.com/pppscn/SmsForwarder</string>
-    <string name="url_project_gitee">https://gitee.com/pp/SmsForwarder</string>
+    <string name="url_project_github" translatable="false">https://github.com/pppscn/SmsForwarder</string>
+    <string name="url_project_gitee" translatable="false">https://gitee.com/pp/SmsForwarder</string>
     <string name="url_help">https://github.com/M-Vakilzadeh/SmsForwarder/blob/main/help/README.md</string>
-    <string name="url_donation_link">https://gitee.com/pp/SmsForwarder.wiki/raw/master/%E6%89%93%E8%B5%8F%E5%90%8D%E5%8D%95.md</string>
-    <string name="url_wechat_miniprogram">https://gitee.com/pp/SmsForwarder/raw/main/pic/wechat_miniprogram.jpg</string>
-    <string name="url_tips">https://gitee.com/pp/SmsForwarder.wiki/raw/master/tips_en.json</string>
+    <string name="url_donation_link" translatable="false">https://gitee.com/pp/SmsForwarder.wiki/raw/master/%E6%89%93%E8%B5%8F%E5%90%8D%E5%8D%95.md</string>
+    <string name="url_wechat_miniprogram" translatable="false">https://gitee.com/pp/SmsForwarder/raw/main/pic/wechat_miniprogram.jpg</string>
+    <string name="url_tips" translatable="false">https://gitee.com/pp/SmsForwarder.wiki/raw/master/tips_en.json</string>
 
     <string name="lab_yes">Yes</string>
     <string name="lab_no">No</string>
@@ -183,7 +183,11 @@
     <string name="tipServiceRunning">Frpc service is running</string>
     <string name="tipWaitService">Starting service</string>
 
-    <string name="app_name">SmsForwarder</string>
+    <string name="app_name" translatable="false">SmsForwarder</string>
+    <string name="foreground_service_channel_name">SmsForwarder Foreground Service</string>
+    <string name="foreground_service_channel_name_vibrate">SmsForwarder service (vibration)</string>
+    <string name="notification_vibration">Notification vibration</string>
+    <string name="notification_vibration_tip">Vibrate when the always-on notification is posted. Off by default.</string>
     <string name="notification_content">Not only forwarding messages, \nbut also a must-have for backup devices!\nFree and open source, no selling!</string>
     <!--Common-->
     <string name="cancel">Cancel</string>
@@ -389,7 +393,7 @@
     <string name="sim2_remark" tools:ignore="Typos">SIM2 SubId/Label</string>
     <string name="carrier_mobile" tools:ignore="Typos">Label of SIM,\neg. AT&amp;T_88888888</string>
     <string name="tip_number_only_error_message">Number must be greater than 0!</string>
-    <string name="regexp_number_only" tools:ignore="TypographyDashes,Typos">^[1-9]?\\d+$</string>
+    <string name="regexp_number_only" translatable="false" tools:ignore="TypographyDashes,Typos">^[1-9]?\\d+$</string>
     <string name="retry_interval">Retry Interval</string>
     <string name="retry_interval_tips">Disabled when times = 0,\nthe interval is incremented</string>
     <string name="filtering_duplicate_messages">Filter Duplicate Messages</string>
@@ -429,14 +433,14 @@
     <string name="mu_rule_sms_tips">Example of multiple matching rules: (see wiki for syntax)\n\nAND IS PHONE_NUM EQUALS 10086\n[space]OR IS PHONE_NUM EQUALS 10011\nAND IS MSG_CONTENT CONTAIN arrears\n\nThe above rule means: receive a text message, and (the mobile phone number is 10086 or the mobile phone number is 10010), and the content of the text message includes arrears When forwarding the text message\n\nNote: The space at the beginning of each line represents the level, too complex multiple rules may lead to a large memory usage!</string>
     <string name="mu_rule_call_tips">Example of multiple matching rules: (see wiki for syntax)\n\nAND IS PHONE_NUM EQUALS 10086\n[space]OR IS PHONE_NUM EQUALS 10011\nAND IS CALL_TYPE IS 3\n\nThe above rule means: receive a call, and (the mobile phone number is 10086 or 10010), and the call type is Missed When forwarding the call\n\nNote: The space at the beginning of each line represents the level, too complex multiple rules may lead to a large memory usage!\n\nCall types: 1.Incoming Ended 2.Outgoing Ended 3.Missed 4.Incoming Received 5.Incoming Answered 6.Outgoing Started</string>
     <string name="mu_rule_app_tips">Example of multiple matching rules: (see wiki for syntax)\n\nAND IS PACKAGE_NAME EQUALS com.tencent.mm\n[space]OR IS PACKAGE_NAME EQUALS com.tencent.mobileqq\nAND IS INFORM_CONTENT CONTAIN arrears\n\nThe above rules mean: Receive an APP notification, and (the APP package name is com.tencent.mm or the APP package name is com.tencent.mobileqq), and the content of the notification includes forwarding the notification when the payment is in arrears\n\nNote: The space at the beginning of each line represents the level, too complex multiple rules may lead to a large memory usage!</string>
-    <string name="post">POST</string>
-    <string name="get">GET</string>
-    <string name="put">PUT</string>
-    <string name="patch">PATCH</string>
-    <string name="udp">UDP</string>
-    <string name="tcp">TCP</string>
-    <string name="mqtt">MQTT</string>
-    <string name="ssl">SSL</string>
+    <string name="post" translatable="false">POST</string>
+    <string name="get" translatable="false">GET</string>
+    <string name="put" translatable="false">PUT</string>
+    <string name="patch" translatable="false">PATCH</string>
+    <string name="udp" translatable="false">UDP</string>
+    <string name="tcp" translatable="false">TCP</string>
+    <string name="mqtt" translatable="false">MQTT</string>
+    <string name="ssl" translatable="false">SSL</string>
     <!--CloneActivity-->
     <string name="operating_instruction">Important Note:\nThis feature is intended solely for personal use in switching between old and new phones. Any consequences arising from illegal use are the user\'s responsibility!\n\nInstructions:\n1. Connect both old and new phones to the same WiFi network (disable AP isolation). If internal network penetration is needed, configure Frpc first.\n2. [Choose One] On the old phone, tap the "Push" button to send this device\'s configuration to the server.\n3. [Choose One] On the new phone, tap the "Pull" button to fetch the server\'s configuration to this device.\n\nNotes:\n1. The client and server app versions must match for successful cloning.\n2. Upon successful import, the senders and forwarding rules will be entirely replaced, clearing the historical records.\n3. Active requests, keep-alive measures, and personal settings are not included in the cloning scope.\n4. After successful import, it\'s crucial to re-enter the [General Settings] and toggle on the functions you need! (Or manually grant permissions in system settings).</string>
     <string name="operating_instruction_offline">Important Note:\nThis feature is strictly intended for personal use in switching between old and new phones. Any consequences arising from illegal use are the user\'s responsibility!\n\nNotes:\n1. The exporting and importing apps must have identical versions for one-click cloning to work!\n2. Upon successful import on the new phone, the senders and forwarding rules will be entirely replaced, clearing the history records!\n3. Active requests, keep-alive measures, and personal settings are not included in the cloning process.\n4. After a successful import, it\'s crucial to re-enter the [General Settings] and toggle on the functions you need! (Or manually grant permissions in system settings).</string>
@@ -460,8 +464,8 @@
     <string name="tips_notification">Please grant Notification permission, in order to keep the App alive!</string>
     <string name="tips_notification_listener">Please grant Notification reading permission to SmsForwarder, before other Apps\'s notification could be forwarded. Forwarding automatically canceled!</string>
     <string name="pushplus_website">Official website</string>
-    <string name="pushplus_plus">www.pushplus.plus</string>
-    <string name="pushplus_hxtrip">pushplus.hxtrip.com</string>
+    <string name="pushplus_plus" translatable="false">www.pushplus.plus</string>
+    <string name="pushplus_hxtrip" translatable="false">pushplus.hxtrip.com</string>
     <string name="pushplus_token">Token</string>
     <string name="pushplus_token_tips">Note: Please carefully screen the official website address you are currently visiting</string>
     <string name="pushplus_topic">Topic</string>
@@ -643,7 +647,7 @@
 
     <string name="bark_server">Bark-Server</string>
     <string name="bark_server_tips">e.g. https://api.day.app/XXXXXXXX/</string>
-    <string name="bark_server_regex">^https?://[^/]+/[^/]+/.*</string>
+    <string name="bark_server_regex" translatable="false">^https?://[^/]+/[^/]+/.*</string>
     <string name="bark_server_error">The Url format is wrong, e.g. https://api.day.app/XXXXXXXX/</string>
     <string name="bark_group">Group Name</string>
     <string name="bark_group_tips">Opt., e.g. SmsForwarder</string>
@@ -661,8 +665,8 @@
     <string name="bark_level_active">Immediately display notifications</string>
     <string name="bark_level_timeSensitive">Time-sensitive notifications that can be displayed in a focused state</string>
     <string name="bark_level_passive">Only added to the notification list, no screen reminder</string>
-    <string name="bark_url_regex" formatted="false" tools:ignore="TypographyDashes"><![CDATA[^(https?|ftp|file)://[-a-zA-Z0-9+&@#/%?=~_|!:,.;]*[-a-zA-Z0-9+&@#/%=~_|]]]></string>
-    <string name="bark_url_regex2" formatted="false" tools:ignore="TypographyDashes"><![CDATA[^[a-z]+://[-a-zA-Z0-9+&@#/%?=~_|!:,.;]*[-a-zA-Z0-9+&@#/%=~_|]]]></string>
+    <string name="bark_url_regex" translatable="false" formatted="false" tools:ignore="TypographyDashes"><![CDATA[^(https?|ftp|file)://[-a-zA-Z0-9+&@#/%?=~_|!:,.;]*[-a-zA-Z0-9+&@#/%=~_|]]]></string>
+    <string name="bark_url_regex2" translatable="false" formatted="false" tools:ignore="TypographyDashes"><![CDATA[^[a-z]+://[-a-zA-Z0-9+&@#/%?=~_|!:,.;]*[-a-zA-Z0-9+&@#/%=~_|]]]></string>
     <string name="bark_url_error">Url format error</string>
     <string name="bark_encryption_algorithm">Encryption Algorithm</string>
     <string name="bark_encryption_algorithm_none">NONE</string>
@@ -677,7 +681,7 @@
     <string name="bark_encryption_key_error5">GCM iv must be 12 characters or empty</string>
 
     <string name="from_email_hint">Fill in the username before @</string>
-    <string name="other_mail_type">other</string>
+    <string name="other_mail_type" translatable="false">other</string>
     <string name="mail_pwd_hint">Fill in the login password or authorization code</string>
 
     <string name="wework_webHook">WebHook</string>
@@ -722,7 +726,7 @@
     <string name="app_notify_blacklist">App Notification Keyword Blacklist</string>
     <string name="app_notify_blacklist_hint">One keyword per line, regex supported\nSkip forwarding if the title or content matches any keyword.</string>
     <string name="choose_app_hint">Drop-down selection to get package name, keyword fuzzy matching APP name</string>
-    <string name="regex_multi_match" tools:ignore="TypographyDashes">^\\s*(AND|OR|and|or)\\s(IS|NOTIS)\\s(PHONE_NUM|PACKAGE_NAME|MSG_CONTENT|INFORM_CONTENT|INFORM_TITLE|CARD_SLOT|CALL_TYPE|UID)\\s(EQUALS|CONTAIN|NOT_CONTAIN|START_WITH|END_WITH|REGEX)\\s(.*)$</string>
+    <string name="regex_multi_match" translatable="false" tools:ignore="TypographyDashes">^\\s*(AND|OR|and|or)\\s(IS|NOTIS)\\s(PHONE_NUM|PACKAGE_NAME|MSG_CONTENT|INFORM_CONTENT|INFORM_TITLE|CARD_SLOT|CALL_TYPE|UID)\\s(EQUALS|CONTAIN|NOT_CONTAIN|START_WITH|END_WITH|REGEX)\\s(.*)$</string>
     <string name="privacy_content_1">Welcome to</string>
     <string name="privacy_content_2">We understand the importance of personal information to you and thank you for your trust in us.\n</string>
     <string name="privacy_content_3">In order to better protect your rights and comply with relevant regulatory requirements, we will pass "</string>
@@ -747,24 +751,24 @@
     <string name="download_failed_switch_download_url">The app download failed, do you consider switching to %s download?</string>
     <string name="download_slow_switch_download_url">The app download failed, do you consider switching to %s download?</string>
     <string name="update_cancelled">Update cancelled!</string>
-    <string name="CONJUNCTION_AND">AND</string>
-    <string name="CONJUNCTION_OR">OR</string>
-    <string name="FILED_PHONE_NUM">PHONE_NUM</string>
-    <string name="FILED_MSG_CONTENT">MSG_CONTENT</string>
-    <string name="FILED_PACKAGE_NAME">PACKAGE_NAME</string>
-    <string name="FILED_UID">UID</string>
-    <string name="FILED_INFORM_TITLE">INFORM_TITLE</string>
-    <string name="FILED_INFORM_CONTENT">INFORM_CONTENT</string>
-    <string name="FILED_SIM_SLOT_INFO">CARD_SLOT</string>
-    <string name="FILED_CALL_TYPE">CALL_TYPE</string>
-    <string name="SURE_YES">IS</string>
-    <string name="SURE_NOT">NOTIS</string>
-    <string name="CHECK_EQUALS">EQUALS</string>
-    <string name="CHECK_CONTAIN">CONTAIN</string>
-    <string name="CHECK_NOT_CONTAIN">NOT_CONTAIN</string>
-    <string name="CHECK_START_WITH">START_WITH</string>
-    <string name="CHECK_END_WITH">END_WITH</string>
-    <string name="CHECK_REGEX">REGEX</string>
+    <string name="CONJUNCTION_AND" translatable="false">AND</string>
+    <string name="CONJUNCTION_OR" translatable="false">OR</string>
+    <string name="FILED_PHONE_NUM" translatable="false">PHONE_NUM</string>
+    <string name="FILED_MSG_CONTENT" translatable="false">MSG_CONTENT</string>
+    <string name="FILED_PACKAGE_NAME" translatable="false">PACKAGE_NAME</string>
+    <string name="FILED_UID" translatable="false">UID</string>
+    <string name="FILED_INFORM_TITLE" translatable="false">INFORM_TITLE</string>
+    <string name="FILED_INFORM_CONTENT" translatable="false">INFORM_CONTENT</string>
+    <string name="FILED_SIM_SLOT_INFO" translatable="false">CARD_SLOT</string>
+    <string name="FILED_CALL_TYPE" translatable="false">CALL_TYPE</string>
+    <string name="SURE_YES" translatable="false">IS</string>
+    <string name="SURE_NOT" translatable="false">NOTIS</string>
+    <string name="CHECK_EQUALS" translatable="false">EQUALS</string>
+    <string name="CHECK_CONTAIN" translatable="false">CONTAIN</string>
+    <string name="CHECK_NOT_CONTAIN" translatable="false">NOT_CONTAIN</string>
+    <string name="CHECK_START_WITH" translatable="false">START_WITH</string>
+    <string name="CHECK_END_WITH" translatable="false">END_WITH</string>
+    <string name="CHECK_REGEX" translatable="false">REGEX</string>
     <string name="auto_start_unknown">Unknown brand: You need to check the settings yourself</string>
     <string name="auto_start_huawei"><![CDATA[Huawei: Application startup management -> turn off the application switch -> turn on allow self-starting]]></string>
     <string name="auto_start_honor"><![CDATA[Honor: Application startup management -> turn off the application switch -> turn on allow self-starting]]></string>
@@ -821,14 +825,14 @@
     <string name="phone_numbers">Phone Numbers</string>
     <string name="phone_numbers_hint">Required, separate multiple phone numbers with semicolons</string>
     <string name="phone_numbers_error">Invalid Phone Numbers, eg. 15888888888;19999999999</string>
-    <string name="phone_numbers_regex">^(\\+?\\d{3,20})(;\\+?\\d{3,20})*$</string>
+    <string name="phone_numbers_regex" translatable="false">^(\\+?\\d{3,20})(;\\+?\\d{3,20})*$</string>
     <string name="phone_numbers_with_tag_hint">Required, separate multiple phone numbers or tag with semicolons</string>
     <string name="phone_numbers_with_tag_error">Invalid Phone Numbers, eg. 15888888888;{{FROM}};{{SMS###\s*SMS,{([^}]+)},{([^}]+)}\s*===$1}}</string>
-    <string name="phone_numbers_with_tag_regex">^((\\+?\\d{3,20})|\\{\\{([^#]+)(?:###([^=]+)===(.*?))?\\}\\})(;((\\+?\\d{3,20})|\\{\\{([^#]+)(?:###([^=]+)===(.*?))?\\}\\}))*$</string>
+    <string name="phone_numbers_with_tag_regex" translatable="false">^((\\+?\\d{3,20})|\\{\\{([^#]+)(?:###([^=]+)===(.*?))?\\}\\})(;((\\+?\\d{3,20})|\\{\\{([^#]+)(?:###([^=]+)===(.*?))?\\}\\}))*$</string>
     <string name="msg_content">Msg Content</string>
     <string name="msg_content_hint">Required, one entry within 70 characters, more than 70 characters, one entry for every additional 64 characters</string>
     <string name="msg_content_error">Msg Content cannot be empty, up to 390 characters (6 SMS)</string>
-    <string name="msg_content_regex">^.{1,390}$</string>
+    <string name="msg_content_regex" translatable="false">^.{1,390}$</string>
 
     <string name="battery_unknown">unknown</string>
     <string name="battery_unlimited">unlimited</string>
@@ -971,19 +975,19 @@
     <string name="download_frpc_tips2">Download successful, do you want to restart the loading now?</string>
     <string name="appkey">AppKey</string>
     <string name="appsecret">AppSecret</string>
-    <string name="sampleText">Text</string>
-    <string name="sampleMarkdown">Markdown</string>
+    <string name="sampleText" translatable="false">Text</string>
+    <string name="sampleMarkdown" translatable="false">Markdown</string>
     <string name="ip_hint">Broadcast Address, eg. 192.168.1.255</string>
     <string name="ip_error">Malformed IP address, eg. 192.168.168.168</string>
-    <string name="ip_regex" tools:ignore="TypographyDashes">^((\\d|[1-9]\\d|1\\d\\d|2[0-4]\\d|25[0-5])\.){3}(\\d|[1-9]\\d|1\\d\\d|2[0-4]\\d|25[0-5])$</string>
+    <string name="ip_regex" translatable="false" tools:ignore="TypographyDashes">^((\\d|[1-9]\\d|1\\d\\d|2[0-4]\\d|25[0-5])\.){3}(\\d|[1-9]\\d|1\\d\\d|2[0-4]\\d|25[0-5])$</string>
     <string name="mac_hint">Required, eg. AA:BB:CC:DD:EE:FF</string>
     <string name="mac_error">Mac format is incorrect, eg. AA:BB:CC:DD:EE:FF</string>
-    <string name="mac_regex" tools:ignore="TypographyDashes">^((([a-fA-F0-9]{2}:){5})|(([a-fA-F0-9]{2}-){5}))[a-fA-F0-9]{2}$</string>
+    <string name="mac_regex" translatable="false" tools:ignore="TypographyDashes">^((([a-fA-F0-9]{2}:){5})|(([a-fA-F0-9]{2}-){5}))[a-fA-F0-9]{2}$</string>
     <string name="broadcast_address">Broadcast Address</string>
     <string name="mac">MAC</string>
     <string name="wol_port_hint">WOL is generally sent over port 7 or port 9</string>
     <string name="wol_port_error">Port number value range: 1~65535</string>
-    <string name="wol_port_regex" tools:ignore="TypographyDashes">^([0-9]|[1-9]\\d|[1-9]\\d{2}|[1-9]\\d{3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])$</string>
+    <string name="wol_port_regex" translatable="false" tools:ignore="TypographyDashes">^([0-9]|[1-9]\\d|[1-9]\\d{2}|[1-9]\\d{3}|[1-5]\\d{4}|6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])$</string>
     <string name="select_directory">Select Dir</string>
     <string name="select_file">Select File</string>
     <string name="web_client">Web Client</string>
@@ -1249,10 +1253,12 @@
     <string name="specified_sender">Specified Sender</string>
     <string name="specified_task">Specified Task</string>
 
-    <string name="multi_languages">Multilingual</string>
-    <string name="multi_languages_tips">Default language shown on SmsF\'s interface at startup.</string>
+    <string name="language">Language</string>
+    <string name="persian">فارسی</string>
+    <string name="multi_languages">Language</string>
+    <string name="multi_languages_tips">Interface language. Changes apply immediately.</string>
     <string name="multi_languages_toast">Need to restart the app to switch to your selected language.</string>
-    <string name="follow_system">Follow Sys.</string>
+    <string name="follow_system">System default</string>
     <string name="english">English</string>
     <string name="log_export_failed">Log Export Failed!</string>
     <string name="log_export_success">Log exported successfully! Path:</string>
@@ -1433,4 +1439,20 @@
     <string name="access_open">Open</string>
     <string name="access_denied">Some permissions were not granted. Please allow them for the app to work.</string>
     <string name="access_batch_note">Unsent calls are sent together at %1$s</string>
+    <string name="wechat_miniprogram_sm4_only">WeChat Mini Program only supports SM4 encrypted transport. Change the security measure in Client > Server settings.</string>
+    <string name="client_sign_key_required">Enter the sign key, RSA public key or SM4 key.</string>
+    <string name="cron_expression_invalid">Invalid Cron expression: %1$s</string>
+    <string name="mail_recipient_required">Recipient email (toAddress) cannot be empty</string>
+    <string name="pgp_user_id_missing">No user ID found in the PGP private key ring</string>
+    <string name="pgp_sender_keyring_required">Sender PGP private key ring (senderPGPSecretKeyRing) cannot be empty</string>
+    <string name="pgp_sender_password_required">Sender PGP private key password (senderPGPSecretKeyPassword) cannot be empty</string>
+    <string name="pgp_recipient_keyring_required">Recipient PGP public key ring (recipientPGPPublicKeyRing) cannot be empty</string>
+    <string name="rule_line_consecutive_spaces">Line %1$d: syntax error - consecutive spaces are not allowed!</string>
+    <string name="rule_line_four_parts">Line %1$d: configuration error - each line must have 4 parts, e.g. AND IS PHONE_NUM EQUALS</string>
+    <string name="rule_line_invalid_conjunction">Line %1$d: unsupported conjunction, allowed: %2$s but got: %3$s</string>
+    <string name="rule_line_invalid_field">Line %1$d: unsupported field, allowed: %2$s but got: %3$s</string>
+    <string name="rule_line_invalid_sure">Line %1$d: unsupported confirmation word, allowed: %2$s but got: %3$s</string>
+    <string name="rule_line_invalid_check">Line %1$d: unsupported comparison word, allowed: %2$s but got: %3$s</string>
+    <string name="frpc_lib_not_downloaded">Frpc library is not downloaded yet</string>
+    <string name="frpc_no_action_needed">No Frpc instance needs this action</string>
 </resources>

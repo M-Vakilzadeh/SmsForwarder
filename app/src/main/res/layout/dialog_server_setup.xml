@@ -27,6 +27,8 @@
         android:hint="@string/default_config_base_url_hint"
         android:inputType="textUri"
         android:textColor="#212121"
-        app:met_allowEmpty="false" />
+        app:met_allowEmpty="false" 
+            android:textDirection="ltr"
+            android:textAlignment="viewStart"/>
 
 </LinearLayout>

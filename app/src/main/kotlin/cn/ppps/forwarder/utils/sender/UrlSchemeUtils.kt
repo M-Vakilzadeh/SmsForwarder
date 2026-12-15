@@ -3,6 +3,7 @@ package cn.ppps.forwarder.utils.sender
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
+import cn.ppps.forwarder.R
 import cn.ppps.forwarder.database.entity.Rule
 import cn.ppps.forwarder.entity.MsgInfo
 import cn.ppps.forwarder.entity.setting.UrlSchemeSetting
@@ -61,7 +62,7 @@ class UrlSchemeUtils private constructor() {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             try {
                 XUtil.getContext().startActivity(intent)
-                SendUtils.updateLogs(logId, 2, "调用成功")
+                SendUtils.updateLogs(logId, 2, com.xuexiang.xutil.resource.ResUtils.getString(R.string.request_succeeded))
                 SendUtils.senderLogic(2, msgInfo, rule, senderIndex, msgId)
             } catch (e: Exception) {
                 e.printStackTrace()

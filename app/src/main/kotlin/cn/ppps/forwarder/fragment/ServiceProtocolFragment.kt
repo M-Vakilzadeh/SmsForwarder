@@ -29,6 +29,10 @@ class ServiceProtocolFragment : BaseFragment<FragmentServiceProtocolBinding?>() 
     @AutoWired(name = KEY_IS_IMMERSIVE)
     var isImmersive = false
 
+    @JvmField
+    @AutoWired(name = KEY_IS_PRIVACY)
+    var isPrivacy = false
+
     override fun initArgs() {
         XRouter.getInstance().inject(this)
     }
@@ -48,11 +52,7 @@ class ServiceProtocolFragment : BaseFragment<FragmentServiceProtocolBinding?>() 
      * 初始化控件
      */
     override fun initViews() {
-        if (title == getString(R.string.title_user_protocol)) {
-            binding!!.tvProtocolText.text = accountProtocol
-        } else {
-            binding!!.tvProtocolText.text = privacyProtocol
-        }
+        binding!!.tvProtocolText.text = if (isPrivacy) privacyProtocol else accountProtocol
     }
 
     @get:MemoryCache("account_protocol")
@@ -66,6 +66,7 @@ class ServiceProtocolFragment : BaseFragment<FragmentServiceProtocolBinding?>() 
     companion object {
         const val KEY_PROTOCOL_TITLE = "key_protocol_title"
         const val KEY_IS_IMMERSIVE = "key_is_immersive"
+        const val KEY_IS_PRIVACY = "key_is_privacy"
 
         /**
          * 用户协议asset本地保存路径

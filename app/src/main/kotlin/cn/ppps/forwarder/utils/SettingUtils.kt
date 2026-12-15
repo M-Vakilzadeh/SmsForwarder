@@ -131,6 +131,12 @@ class SettingUtils private constructor() {
         var lastSyncTime: Long by SharedPreference(SP_LAST_SYNC_TIME, 0L)
         var lastSyncRequestTime: Long by SharedPreference(SP_LAST_SYNC_REQUEST_TIME, 0L)
 
+        //UI language selection: "" = follow system, "en" = English, "fa" = Persian
+        var appLanguageTag: String by SharedPreference(SP_APP_LANGUAGE_TAG, "")
+
+        //Vibrate the always-on service notification; off by default
+        var enableNotificationVibration: Boolean by SharedPreference(SP_ENABLE_NOTIFICATION_VIBRATION, DEFAULT_NOTIFICATION_VIBRATION)
+
         //Set after the first sync has queued the whole call log; later syncs use the routine window
         var callHistorySeeded: Boolean by SharedPreference(SP_CALL_HISTORY_SEEDED, false)
 

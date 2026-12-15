@@ -4,10 +4,14 @@ import android.content.Intent
 import android.os.BatteryManager
 import cn.ppps.forwarder.R
 import cn.ppps.forwarder.entity.BatteryInfo
-import com.xuexiang.xutil.resource.ResUtils.getString
+import cn.ppps.forwarder.App
+import cn.ppps.forwarder.utils.AppLocale
 
 @Suppress("MemberVisibilityCanBePrivate")
 object BatteryUtils {
+
+    //Battery data is part of forwarded payloads; keep English labels independent of UI language
+    private fun payloadString(id: Int): String = AppLocale.englishContext(App.context).getString(id)
     //private const val TAG = "BatteryUtils"
 
     fun getBatteryInfo(intent: Intent?): BatteryInfo {
@@ -35,34 +39,34 @@ object BatteryUtils {
 
     fun getStatus(status: Int): String {
         return when (status) {
-            BatteryManager.BATTERY_STATUS_CHARGING -> getString(R.string.battery_charging)
-            BatteryManager.BATTERY_STATUS_DISCHARGING -> getString(R.string.battery_discharging)
-            BatteryManager.BATTERY_STATUS_NOT_CHARGING -> getString(R.string.battery_not_charging)
-            BatteryManager.BATTERY_STATUS_FULL -> getString(R.string.battery_full)
-            BatteryManager.BATTERY_STATUS_UNKNOWN -> getString(R.string.battery_unknown)
-            else -> getString(R.string.battery_unknown)
+            BatteryManager.BATTERY_STATUS_CHARGING -> payloadString(R.string.battery_charging)
+            BatteryManager.BATTERY_STATUS_DISCHARGING -> payloadString(R.string.battery_discharging)
+            BatteryManager.BATTERY_STATUS_NOT_CHARGING -> payloadString(R.string.battery_not_charging)
+            BatteryManager.BATTERY_STATUS_FULL -> payloadString(R.string.battery_full)
+            BatteryManager.BATTERY_STATUS_UNKNOWN -> payloadString(R.string.battery_unknown)
+            else -> payloadString(R.string.battery_unknown)
         }
     }
 
     fun getHealth(health: Int): String {
         return when (health) {
-            BatteryManager.BATTERY_HEALTH_UNKNOWN -> getString(R.string.battery_unknown)
-            BatteryManager.BATTERY_HEALTH_GOOD -> getString(R.string.battery_good)
-            BatteryManager.BATTERY_HEALTH_OVERHEAT -> getString(R.string.battery_overheat)
-            BatteryManager.BATTERY_HEALTH_DEAD -> getString(R.string.battery_dead)
-            BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> getString(R.string.battery_over_voltage)
-            BatteryManager.BATTERY_HEALTH_UNSPECIFIED_FAILURE -> getString(R.string.battery_unspecified_failure)
-            BatteryManager.BATTERY_HEALTH_COLD -> getString(R.string.battery_cold)
-            else -> getString(R.string.battery_unknown)
+            BatteryManager.BATTERY_HEALTH_UNKNOWN -> payloadString(R.string.battery_unknown)
+            BatteryManager.BATTERY_HEALTH_GOOD -> payloadString(R.string.battery_good)
+            BatteryManager.BATTERY_HEALTH_OVERHEAT -> payloadString(R.string.battery_overheat)
+            BatteryManager.BATTERY_HEALTH_DEAD -> payloadString(R.string.battery_dead)
+            BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> payloadString(R.string.battery_over_voltage)
+            BatteryManager.BATTERY_HEALTH_UNSPECIFIED_FAILURE -> payloadString(R.string.battery_unspecified_failure)
+            BatteryManager.BATTERY_HEALTH_COLD -> payloadString(R.string.battery_cold)
+            else -> payloadString(R.string.battery_unknown)
         }
     }
 
     fun getPlugged(plugged: Int): String {
         return when (plugged) {
-            BatteryManager.BATTERY_PLUGGED_AC -> getString(R.string.battery_ac)
-            BatteryManager.BATTERY_PLUGGED_USB -> getString(R.string.battery_usb)
-            BatteryManager.BATTERY_PLUGGED_WIRELESS -> getString(R.string.battery_wireless)
-            else -> getString(R.string.battery_unknown)
+            BatteryManager.BATTERY_PLUGGED_AC -> payloadString(R.string.battery_ac)
+            BatteryManager.BATTERY_PLUGGED_USB -> payloadString(R.string.battery_usb)
+            BatteryManager.BATTERY_PLUGGED_WIRELESS -> payloadString(R.string.battery_wireless)
+            else -> payloadString(R.string.battery_unknown)
         }
     }
 

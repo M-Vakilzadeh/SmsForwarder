@@ -39,6 +39,8 @@ import java.util.concurrent.TimeUnit
  * 窗口取最近 25 小时（比 24 小时多 1 小时重叠），宁可重复也不漏——重复由服务端去重兜底。
  */
 class DailyForwardWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    private fun payloadString(id: Int): String = cn.ppps.forwarder.utils.AppLocale.englishContext(applicationContext).getString(id)
+
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         try {
@@ -86,7 +88,7 @@ class DailyForwardWorker(context: Context, params: WorkerParameters) : Coroutine
             }
             if (TextUtils.isEmpty(callInfo.name)) {
                 val contacts = PhoneUtils.getContactByNumber(callInfo.number)
-                callInfo.name = if (contacts.isNotEmpty()) contacts[0].name else getString(R.string.unknown_number)
+                callInfo.name = if (contacts.isNotEmpty()) contacts[0].name else payloadString(R.string.unknown_number)
             }
 
             //date 用通话真实发生时间，保证幂等键稳定

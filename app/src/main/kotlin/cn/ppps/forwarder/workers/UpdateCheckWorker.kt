@@ -16,6 +16,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import cn.ppps.forwarder.R
 import cn.ppps.forwarder.activity.MainActivity
+import cn.ppps.forwarder.utils.AppLocale
 import cn.ppps.forwarder.utils.AppUtils
 import cn.ppps.forwarder.utils.Log
 import cn.ppps.forwarder.utils.SettingUtils
@@ -75,17 +76,18 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
 
     private fun notifyNewVersion(tag: String) {
         val nm = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val ui = AppLocale.localizedContext(applicationContext)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, applicationContext.getString(R.string.update_channel_name), NotificationManager.IMPORTANCE_DEFAULT)
+                NotificationChannel(CHANNEL_ID, ui.getString(R.string.update_channel_name), NotificationManager.IMPORTANCE_DEFAULT)
             )
         }
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
         val pending = PendingIntent.getActivity(applicationContext, 0, Intent(applicationContext, MainActivity::class.java), flags)
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_forwarder)
-            .setContentTitle(applicationContext.getString(R.string.update_available_title))
-            .setContentText(applicationContext.getString(R.string.update_available_text, tag))
+            .setContentTitle(ui.getString(R.string.update_available_title))
+            .setContentText(ui.getString(R.string.update_available_text, tag))
             .setContentIntent(pending)
             .setAutoCancel(true)
             .build()

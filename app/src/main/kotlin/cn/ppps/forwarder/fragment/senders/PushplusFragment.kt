@@ -239,7 +239,7 @@ class PushplusFragment : BaseFragment<FragmentSendersPushplusBinding?>(), View.O
         val channel = binding!!.etChannel.text.toString().trim()
         val webhook = binding!!.etWebhook.text.toString().trim()
         val callbackUrl = binding!!.etCallbackUrl.text.toString().trim()
-        val validTime = binding!!.etValidTime.text.toString().trim()
+        val validTime = cn.ppps.forwarder.utils.DigitsUtils.toAsciiDigits(binding!!.etValidTime.text.toString().trim())
         val title = binding!!.etTitleTemplate.text.toString().trim()
 
         return PushplusSetting(website, token, topic, template, channel, webhook, callbackUrl, validTime, title)

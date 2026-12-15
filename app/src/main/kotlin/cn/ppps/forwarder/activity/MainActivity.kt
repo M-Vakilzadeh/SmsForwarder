@@ -42,6 +42,7 @@ import cn.ppps.forwarder.fragment.SimpleFragment
 import cn.ppps.forwarder.fragment.TasksFragment
 import cn.ppps.forwarder.service.ForegroundService
 import cn.ppps.forwarder.utils.ACTION_START
+import cn.ppps.forwarder.utils.AppLocale
 import cn.ppps.forwarder.utils.AccessCheck
 import cn.ppps.forwarder.utils.AccessSetupDialog
 import cn.ppps.forwarder.utils.CommonUtils.Companion.restartApplication
@@ -106,6 +107,7 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
     private val POS_HELP = DrawerMenu.HELP
     private val POS_ABOUT = DrawerMenu.ABOUT
     private val POS_MODE = DrawerMenu.MODE
+    private val POS_LANGUAGE = DrawerMenu.LANGUAGE
     private var needToAppListFragment = false
     private var accessPromptShown = false
 
@@ -517,7 +519,32 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
 
             POS_HELP -> AgentWebActivity.goWeb(this, getString(R.string.url_help))
             POS_ABOUT -> openNewPage(AboutFragment::class.java)
+            POS_LANGUAGE -> showLanguageDialog()
         }
+    }
+
+    private fun showLanguageDialog() {
+        val tags = listOf(AppLocale.TAG_SYSTEM, AppLocale.TAG_ENGLISH, AppLocale.TAG_PERSIAN)
+        val labels = arrayOf(
+            getString(R.string.follow_system),
+            getString(R.string.english),
+            getString(R.string.persian),
+        )
+        val current = AppLocale.normalizeTag(SettingUtils.appLanguageTag)
+        val checked = tags.indexOf(current).coerceAtLeast(0)
+        MaterialDialog.Builder(this)
+            .title(R.string.language)
+            .items(*labels)
+            .itemsCallbackSingleChoice(checked) { dialog: MaterialDialog?, _: View?, which: Int, _: CharSequence? ->
+                dialog?.dismiss()
+                mSlidingRootNav.closeMenu()
+                if (tags[which] != AppLocale.normalizeTag(SettingUtils.appLanguageTag)) {
+                    AppLocale.apply(this, tags[which])
+                }
+                true
+            }
+            .negativeText(R.string.cancel)
+            .show()
     }
 
     /**
@@ -536,11 +563,14 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
     }
 
     private fun createItemFor(position: Int): DrawerItem<*> {
-        val (icon, title) = if (position == POS_MODE) {
-            val text = getString(if (SettingUtils.simpleMode) R.string.menu_expert_mode else R.string.menu_simple_mode)
-            mMenuIcons[POS_SETTING] to text
-        } else {
-            mMenuIcons[position] to mMenuTitles[position]
+        val (icon, title) = when (position) {
+            POS_MODE -> {
+                val text = getString(if (SettingUtils.simpleMode) R.string.menu_expert_mode else R.string.menu_simple_mode)
+                mMenuIcons[POS_SETTING] to text
+            }
+            POS_LANGUAGE -> (androidx.core.content.ContextCompat.getDrawable(this, R.drawable.ic_language)
+                ?: mMenuIcons[POS_HELP]) to getString(R.string.language)
+            else -> mMenuIcons[position] to mMenuTitles[position]
         }
         return SimpleItem(icon, title)
             .withIconTint(ThemeUtils.resolveColor(this, R.attr.xui_config_color_content_text))

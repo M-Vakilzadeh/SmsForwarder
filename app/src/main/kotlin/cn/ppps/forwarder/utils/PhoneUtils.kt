@@ -46,6 +46,9 @@ class PhoneUtils private constructor() {
     companion object {
         const val TAG = "PhoneUtils"
 
+        //Data/payload labels stay in English regardless of the UI language
+        private fun payloadString(id: Int): String = AppLocale.englishContext(App.context).getString(id)
+
         /** 获取 sim 卡槽数量，注意不是 sim 卡的数量。*/
         fun getSimSlotCount() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
             (App.context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager).activeModemCount
@@ -427,7 +430,7 @@ class PhoneUtils private constructor() {
             val url = "https://cx.shouji.360.cn/phonearea.php?number=$phoneNumber"
             val request = Request.Builder().url(url).build()
 
-            var result = getString(R.string.unknown_area) // 默认值
+            var result = payloadString(R.string.unknown_area) // 默认值
 
             // 使用协程来执行网络请求
             runBlocking {
@@ -520,34 +523,34 @@ class PhoneUtils private constructor() {
         //获取通话记录转发内容
         fun getCallMsg(callInfo: CallInfo): String {
             val sb = StringBuilder()
-            sb.append(getString(R.string.contact)).append(callInfo.name).append("\n")
-            if (!TextUtils.isEmpty(callInfo.viaNumber)) sb.append(getString(R.string.via_number)).append(callInfo.viaNumber).append("\n")
-            if (callInfo.dateLong > 0L) sb.append(getString(R.string.call_date)).append(
+            sb.append(payloadString(R.string.contact)).append(callInfo.name).append("\n")
+            if (!TextUtils.isEmpty(callInfo.viaNumber)) sb.append(payloadString(R.string.via_number)).append(callInfo.viaNumber).append("\n")
+            if (callInfo.dateLong > 0L) sb.append(payloadString(R.string.call_date)).append(
                 DateUtils.millis2String(
                     callInfo.dateLong, SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
                 )
             ).append("\n")
             if (callInfo.duration > 0) {
                 if (callInfo.type == 3) {
-                    sb.append(getString(R.string.ring_duration))
+                    sb.append(payloadString(R.string.ring_duration))
                 } else {
-                    sb.append(getString(R.string.call_duration))
+                    sb.append(payloadString(R.string.call_duration))
                 }
                 sb.append(callInfo.duration).append("s\n")
             }
-            sb.append(getString(R.string.mandatory_type))
+            sb.append(payloadString(R.string.mandatory_type))
             //通话类型：1.来电挂机 2.去电挂机 3.未接来电 4.来电提醒 5.来电接通 6.去电拨出
             when (callInfo.type) {
-                1 -> sb.append(getString(R.string.incoming_call_ended))
-                2 -> sb.append(getString(R.string.outgoing_call_ended))
-                3 -> sb.append(getString(R.string.missed_call))
-                4 -> sb.append(getString(R.string.incoming_call_received))
-                5 -> sb.append(getString(R.string.incoming_call_answered))
-                6 -> sb.append(getString(R.string.outgoing_call_started))
-                else -> sb.append(getString(R.string.unknown_call))
+                1 -> sb.append(payloadString(R.string.incoming_call_ended))
+                2 -> sb.append(payloadString(R.string.outgoing_call_ended))
+                3 -> sb.append(payloadString(R.string.missed_call))
+                4 -> sb.append(payloadString(R.string.incoming_call_received))
+                5 -> sb.append(payloadString(R.string.incoming_call_answered))
+                6 -> sb.append(payloadString(R.string.outgoing_call_started))
+                else -> sb.append(payloadString(R.string.unknown_call))
             }
             if (callInfo.isForwarded) {
-                sb.append("\n").append(getString(R.string.forwarding_call)).append(getString(R.string.lab_yes))
+                sb.append("\n").append(payloadString(R.string.forwarding_call)).append(payloadString(R.string.lab_yes))
             }
             return sb.toString()
         }
@@ -619,7 +622,7 @@ class PhoneUtils private constructor() {
                         val phoneNumber = cursor.getString(indexAddress)
                         // 根据手机号码查询用户名
                         val contacts = getContactByNumber(phoneNumber)
-                        smsInfo.name = if (contacts.isNotEmpty()) contacts[0].name else getString(R.string.unknown_number)
+                        smsInfo.name = if (contacts.isNotEmpty()) contacts[0].name else payloadString(R.string.unknown_number)
                         // 联系人号码
                         smsInfo.number = phoneNumber
                         // 短信内容

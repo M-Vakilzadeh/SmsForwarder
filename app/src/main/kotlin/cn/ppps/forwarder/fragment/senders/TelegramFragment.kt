@@ -228,8 +228,8 @@ class TelegramFragment : BaseFragment<FragmentSendersTelegramBinding?>(), View.O
 
     private fun checkSetting(): TelegramSetting {
         val apiToken = binding!!.etApiToken.text.toString().trim()
-        val chatId = binding!!.etChatId.text.toString().trim()
-        val messageThreadId = binding!!.etMessageThreadId.text.toString().trim()
+        val chatId = cn.ppps.forwarder.utils.DigitsUtils.toAsciiDigits(binding!!.etChatId.text.toString().trim())
+        val messageThreadId = cn.ppps.forwarder.utils.DigitsUtils.toAsciiDigits(binding!!.etMessageThreadId.text.toString().trim())
         if (TextUtils.isEmpty(apiToken) || TextUtils.isEmpty(chatId)) {
             throw Exception(getString(R.string.invalid_apiToken_or_chatId))
         }
@@ -240,7 +240,7 @@ class TelegramFragment : BaseFragment<FragmentSendersTelegramBinding?>(), View.O
             else -> Proxy.Type.DIRECT
         }
         val proxyHost = binding!!.etProxyHost.text.toString().trim()
-        val proxyPort = binding!!.etProxyPort.text.toString().trim()
+        val proxyPort = cn.ppps.forwarder.utils.DigitsUtils.toAsciiDigits(binding!!.etProxyPort.text.toString().trim())
 
         if (proxyType != Proxy.Type.DIRECT && (TextUtils.isEmpty(proxyHost) || TextUtils.isEmpty(proxyPort))) {
             throw Exception(getString(R.string.invalid_host_or_port))

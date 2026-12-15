@@ -28,6 +28,8 @@ import java.util.Date
  * 这里改为轮询等待，并且只接受「时间戳不早于本次通话开始时间」的记录。
  */
 class CallLogWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    private fun payloadString(id: Int): String = cn.ppps.forwarder.utils.AppLocale.englishContext(applicationContext).getString(id)
+
 
     companion object {
         private val TAG: String = CallLogWorker::class.java.simpleName
@@ -93,7 +95,7 @@ class CallLogWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             //获取联系人姓名
             if (TextUtils.isEmpty(callInfo.name)) {
                 val contacts = PhoneUtils.getContactByNumber(callInfo.number.ifBlank { phoneNumber ?: "" })
-                callInfo.name = if (contacts.isNotEmpty()) contacts[0].name else getString(R.string.unknown_number)
+                callInfo.name = if (contacts.isNotEmpty()) contacts[0].name else payloadString(R.string.unknown_number)
             }
 
             val number = callInfo.number.ifBlank { phoneNumber ?: "" }

@@ -25,6 +25,7 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import cn.ppps.forwarder.R
+import cn.ppps.forwarder.utils.AppLocale
 import cn.ppps.forwarder.activity.CallNoteActivity
 import cn.ppps.forwarder.entity.CallNote
 import cn.ppps.forwarder.workers.CallNoteWorker
@@ -139,10 +140,10 @@ object CallNotePopup {
             CallNoteStore.add(app, note)
             CallNoteWorker.onNoteQueued(app)
             cancelNotification(app, prompt.key)
-            XToastUtils.success(app.getString(R.string.call_note_saved))
+            XToastUtils.success(AppLocale.localizedContext(app).getString(R.string.call_note_saved))
         } catch (e: Exception) {
             Log.e(TAG, "保存通话备注失败：${e.message}", e)
-            XToastUtils.error(app.getString(R.string.call_note_save_failed))
+            XToastUtils.error(AppLocale.localizedContext(app).getString(R.string.call_note_save_failed))
         }
     }
 
@@ -157,7 +158,7 @@ object CallNotePopup {
      * 绑定表单（悬浮窗与 Activity 共用）。
      */
     fun bindForm(root: View, prompt: Prompt, onSend: (String) -> Unit, onLater: (String) -> Unit, onSkip: () -> Unit): EditText {
-        val ctx = root.context
+        val ctx = AppLocale.localizedContext(root.context)
         root.findViewById<TextView>(R.id.tv_call_note_info).text = describe(ctx, prompt)
         val edit = root.findViewById<EditText>(R.id.et_call_note)
         edit.setText(prompt.draft)
@@ -285,9 +286,10 @@ object CallNotePopup {
     private fun postNotification(context: Context, prompt: Prompt) {
         try {
             val nm = notificationManager(context)
+            val ui = AppLocale.localizedContext(context)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 nm.createNotificationChannel(
-                    NotificationChannel(CHANNEL_ID, context.getString(R.string.call_note_channel_name), NotificationManager.IMPORTANCE_HIGH)
+                    NotificationChannel(CHANNEL_ID, ui.getString(R.string.call_note_channel_name), NotificationManager.IMPORTANCE_HIGH)
                 )
             }
             val intent = Intent(context, CallNoteActivity::class.java)
@@ -297,8 +299,8 @@ object CallNotePopup {
             val pending = PendingIntent.getActivity(context, notifyId(prompt.key), intent, flags)
             val notification = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_forwarder)
-                .setContentTitle(context.getString(R.string.call_note_title))
-                .setContentText(describe(context, prompt))
+                .setContentTitle(ui.getString(R.string.call_note_title))
+                .setContentText(describe(ui, prompt))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setContentIntent(pending)

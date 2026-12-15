@@ -466,8 +466,8 @@ class SettingsFragment : BaseFragment<FragmentTasksActionSettingsBinding?>(), Vi
             R.id.rb_power_requirement_no_requirement -> Criteria.NO_REQUIREMENT
             else -> Criteria.POWER_LOW
         }
-        val locationMinInterval = (binding!!.etMinInterval.text.toString().toLongOrNull() ?: 1) * 1000
-        val locationMinDistance = binding!!.etMinDistance.text.toString().toIntOrNull() ?: 0
+        val locationMinInterval = (cn.ppps.forwarder.utils.DigitsUtils.parseLongOrNull(binding!!.etMinInterval.text.toString()) ?: 1) * 1000
+        val locationMinDistance = cn.ppps.forwarder.utils.DigitsUtils.parseIntOrNull(binding!!.etMinDistance.text.toString()) ?: 0
 
         val enableSmsCommand = binding!!.sbEnableSmsCommand.isChecked
         if (enableSmsCommand) enableList.add(getString(R.string.sms_command)) else disableList.add(getString(R.string.sms_command))

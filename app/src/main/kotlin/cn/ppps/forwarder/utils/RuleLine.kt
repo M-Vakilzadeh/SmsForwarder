@@ -253,7 +253,7 @@ class RuleLine(line: String, lineNum: Int, beforeRuleLine: RuleLine?) {
                 //遇到空格
                 if (" " == w) {
                     buildMiddleWord = if (buildMiddleWord.isEmpty()) {
-                        throw Exception(lineNum.toString() + "行：语法错误不允许出现连续空格！")
+                        throw Exception(String.format(getString(R.string.rule_line_consecutive_spaces), lineNum))
                     } else {
                         //生成了一个中间体
                         middleList.add(buildMiddleWord.toString())
@@ -273,7 +273,7 @@ class RuleLine(line: String, lineNum: Int, beforeRuleLine: RuleLine?) {
         }
         logg("isDealValue done valueBuilder:$valueBuilder")
         if (middleList.size != 4) {
-            throw Exception(lineNum.toString() + "行配置错误：每行必须有4段组成，例如： 并且 手机号 是 相等 ")
+            throw Exception(String.format(getString(R.string.rule_line_consecutive_spaces), lineNum))
         }
 
 
@@ -329,16 +329,16 @@ class RuleLine(line: String, lineNum: Int, beforeRuleLine: RuleLine?) {
         check = middleList[3]
         value = valueBuilder.toString()
         if (!CONJUNCTION_LIST.contains(conjunction)) {
-            throw Exception(lineNum.toString() + "行配置错误：连接词只支持：" + CONJUNCTION_LIST + " 但提供了" + conjunction)
+            throw Exception(String.format(getString(R.string.rule_line_invalid_conjunction), lineNum, CONJUNCTION_LIST.toString(), conjunction))
         }
         if (!FILED_LIST.contains(field)) {
-            throw Exception(lineNum.toString() + "行配置错误：字段只支持：" + FILED_LIST + " 但提供了" + field)
+            throw Exception(String.format(getString(R.string.rule_line_invalid_field), lineNum, FILED_LIST.toString(), field))
         }
         if (!SURE_LIST.contains(sure)) {
-            throw Exception(lineNum.toString() + "行配置错误 " + sure + " 确认词只支持：" + SURE_LIST + " 但提供了" + sure)
+            throw Exception(String.format(getString(R.string.rule_line_invalid_sure), lineNum, SURE_LIST.toString(), sure))
         }
         if (!CHECK_LIST.contains(check)) {
-            throw Exception(lineNum.toString() + "行配置错误：比较词只支持：" + CHECK_LIST + " 但提供了" + check)
+            throw Exception(String.format(getString(R.string.rule_line_invalid_check), lineNum, CHECK_LIST.toString(), check))
         }
         logg("----------$lineNum==$this")
     }

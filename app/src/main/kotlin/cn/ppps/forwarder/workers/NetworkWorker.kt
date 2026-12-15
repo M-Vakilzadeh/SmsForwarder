@@ -29,6 +29,8 @@ import java.util.Date
 
 @Suppress("PrivatePropertyName", "DEPRECATION")
 class NetworkWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    private fun payloadString(id: Int): String = cn.ppps.forwarder.utils.AppLocale.englishContext(applicationContext).getString(id)
+
 
     private val TAG: String = NetworkWorker::class.java.simpleName
     private val ipv4Pattern = Regex("^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$")
@@ -81,7 +83,7 @@ class NetworkWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                 }
 
                 val msg = StringBuilder()
-                msg.append(getString(R.string.network_type)).append(": ")
+                msg.append(payloadString(R.string.network_type)).append(": ")
                 when (networkSetting.networkState) {
                     //移动网络
                     1 -> {
@@ -90,16 +92,16 @@ class NetworkWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                             Log.d(TAG, "TASK-${task.id}：dataSimSlot is not match, networkSetting = $networkSetting")
                             continue
                         }
-                        msg.append(getString(R.string.net_mobile)).append("\n")
+                        msg.append(payloadString(R.string.net_mobile)).append("\n")
 
                         if (dataSimSlot != 0) {
-                            msg.append(getString(R.string.data_sim_index)).append(": SIM-").append(dataSimSlot).append("\n")
+                            msg.append(payloadString(R.string.data_sim_index)).append(": SIM-").append(dataSimSlot).append("\n")
                             // 获取 SIM 卡信息
                             val simIndex = dataSimSlot - 1
                             App.SimInfoList = PhoneUtils.getSimMultiInfo()
                             if (App.SimInfoList[simIndex]?.mCarrierName != null) {
                                 //获取网络运营商名称：中国移动、中国联通、中国电信
-                                msg.append(getString(R.string.carrier_name)).append(": ").append(App.SimInfoList[simIndex]?.mCarrierName).append("\n")
+                                msg.append(payloadString(R.string.carrier_name)).append(": ").append(App.SimInfoList[simIndex]?.mCarrierName).append("\n")
                             }
                         }
                     }
@@ -115,28 +117,28 @@ class NetworkWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                             Log.d(TAG, "TASK-${task.id}：wifiSsid is not match, networkSetting = $networkSetting")
                             continue
                         }
-                        msg.append(getString(R.string.net_wifi)).append("\n")
-                        msg.append(getString(R.string.wifi_ssid)).append(": ").append(TaskUtils.wifiSsid).append("\n")
+                        msg.append(payloadString(R.string.net_wifi)).append("\n")
+                        msg.append(payloadString(R.string.wifi_ssid)).append(": ").append(TaskUtils.wifiSsid).append("\n")
                     }
 
                     //未知 && 没有网络
                     else -> {
-                        msg.append(getString(R.string.no_network)).append("\n")
+                        msg.append(payloadString(R.string.no_network)).append("\n")
                     }
                 }
 
                 val isHttpServerRunning = ServiceUtils.isServiceRunning("cn.ppps.forwarder.service.HttpServerService")
                 if (ipv4Pattern.matches(ipv4)) {
-                    msg.append(getString(R.string.ipv4)).append(": ").append(ipv4).append("\n")
+                    msg.append(payloadString(R.string.ipv4)).append(": ").append(ipv4).append("\n")
                     if (isHttpServerRunning) {
-                        msg.append(getString(R.string.http_server)).append(": ").append("http://${ipv4}:${HttpServerUtils.serverPort}").append("\n")
+                        msg.append(payloadString(R.string.http_server)).append(": ").append("http://${ipv4}:${HttpServerUtils.serverPort}").append("\n")
                     }
                 }
 
                 if (ipv6Pattern.matches(ipv6)) {
-                    msg.append(getString(R.string.ipv6)).append(": ").append(ipv6).append("\n")
+                    msg.append(payloadString(R.string.ipv6)).append(": ").append(ipv6).append("\n")
                     if (isHttpServerRunning) {
-                        msg.append(getString(R.string.http_server)).append(": ").append("http://[${ipv6}]:${HttpServerUtils.serverPort}").append("\n")
+                        msg.append(payloadString(R.string.http_server)).append(": ").append("http://[${ipv6}]:${HttpServerUtils.serverPort}").append("\n")
                     }
                 }
 

@@ -9,7 +9,7 @@ class DrawerMenuTest {
     @Test
     fun `expert layout has one slot per row including the spaces`() {
         val layout = DrawerMenu.layout(simpleMode = false)
-        assertEquals(15, layout.size)
+        assertEquals(16, layout.size)
         assertEquals(DrawerMenu.NONE, layout[4])
         assertEquals(DrawerMenu.NONE, layout[10])
         assertEquals(DrawerMenu.NONE, layout[13])
@@ -30,6 +30,7 @@ class DrawerMenuTest {
         assertEquals(DrawerMenu.HELP, layout[11])
         assertEquals(DrawerMenu.ABOUT, layout[12])
         assertEquals(DrawerMenu.MODE, layout[14])
+        assertEquals(DrawerMenu.LANGUAGE, layout[15])
     }
 
     /** Regression: rows after a space used to run the action of a different row, so "Simple mode" did nothing. */
@@ -43,7 +44,7 @@ class DrawerMenuTest {
     @Test
     fun `simple layout shows only the mode switch and help`() {
         assertEquals(
-            listOf(DrawerMenu.MODE, DrawerMenu.NONE, DrawerMenu.HELP, DrawerMenu.ABOUT),
+            listOf(DrawerMenu.MODE, DrawerMenu.NONE, DrawerMenu.HELP, DrawerMenu.ABOUT, DrawerMenu.LANGUAGE),
             DrawerMenu.layout(simpleMode = true),
         )
     }

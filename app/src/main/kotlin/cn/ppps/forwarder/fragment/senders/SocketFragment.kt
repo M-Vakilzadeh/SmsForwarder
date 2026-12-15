@@ -225,7 +225,7 @@ class SocketFragment : BaseFragment<FragmentSendersSocketBinding?>(), View.OnCli
             throw Exception(getString(R.string.invalid_ip))
         }
 
-        val port = binding!!.etPort.text.toString().trim()
+        val port = cn.ppps.forwarder.utils.DigitsUtils.toAsciiDigits(binding!!.etPort.text.toString().trim())
         if (!CommonUtils.checkPort(port)) {
             throw Exception(getString(R.string.invalid_port))
         }

@@ -12,6 +12,7 @@ import android.location.Geocoder
 import android.os.Bundle
 import android.net.ConnectivityManager
 import android.net.wifi.WifiManager
+import android.content.res.Configuration as AndroidConfiguration
 import android.os.Build
 import androidx.lifecycle.MutableLiveData
 import androidx.multidex.MultiDex
@@ -47,8 +48,7 @@ import cn.ppps.forwarder.utils.ACTION_START
 import cn.ppps.forwarder.utils.AppInfo
 import cn.ppps.forwarder.utils.CactusSave
 import cn.ppps.forwarder.utils.CrashReport
-import cn.ppps.forwarder.utils.FRONT_CHANNEL_ID
-import cn.ppps.forwarder.utils.FRONT_CHANNEL_NAME
+import cn.ppps.forwarder.utils.ForegroundNotificationChannel
 import cn.ppps.forwarder.utils.FRONT_NOTIFY_ID
 import cn.ppps.forwarder.utils.FRPC_LIB_VERSION
 import cn.ppps.forwarder.utils.HistoryUtils
@@ -66,8 +66,6 @@ import cn.ppps.forwarder.utils.tinker.TinkerLoadLibrary
 import com.gyf.cactus.Cactus
 import com.gyf.cactus.callback.CactusCallback
 import com.gyf.cactus.ext.cactus
-import com.hjq.language.MultiLanguages
-import com.hjq.language.OnLanguageListener
 import com.king.location.LocationClient
 import com.xuexiang.xutil.file.FileUtils
 import frpclib.Frpclib
@@ -120,6 +118,8 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
 
         //通话类型：1.来电挂机 2.去电挂机 3.未接来电 4.来电提醒 5.来电接通 6.去电拨出
         var CALL_TYPE_MAP: MutableMap<String, String> = mutableMapOf()
+        //English call type labels for payload templates (independent of UI language)
+        var PAYLOAD_CALL_TYPE_MAP: MutableMap<String, String> = mutableMapOf()
         var FILED_MAP: MutableMap<String, String> = mutableMapOf()
         var CHECK_MAP: MutableMap<String, String> = mutableMapOf()
         var SIM_SLOT_MAP: MutableMap<String, String> = mutableMapOf()
@@ -160,9 +160,7 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
     }
 
     override fun attachBaseContext(base: Context) {
-        //super.attachBaseContext(base)
-        // 绑定语种
-        super.attachBaseContext(MultiLanguages.attach(base))
+        super.attachBaseContext(base)
         //解决4.x运行崩溃的问题
         MultiDex.install(this)
     }
@@ -325,9 +323,9 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
                 val pendingIntent = PendingIntent.getActivity(this, 0, activityIntent, flags)
                 cactus {
                     setServiceId(FRONT_NOTIFY_ID) //服务Id
-                    setChannelId(FRONT_CHANNEL_ID) //渠道Id
-                    setChannelName(FRONT_CHANNEL_NAME) //渠道名
-                    setTitle(getString(R.string.app_name))
+                    setChannelId(ForegroundNotificationChannel.id()) //渠道Id
+                    setChannelName(AppLocale.localizedContext(applicationContext).getString(R.string.foreground_service_channel_name))
+                    setTitle(AppLocale.localizedContext(applicationContext).getString(R.string.app_name))
                     setContent(SettingUtils.notifyContent)
                     setSmallIcon(R.drawable.ic_forwarder)
                     setLargeIcon(R.mipmap.ic_launcher)
@@ -386,34 +384,21 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
         HistoryUtils.init(applicationContext)
         // 版本更新初始化
         XUpdateInit.init(this)
-        // 初始化语种切换框架
-        MultiLanguages.init(this)
-        // 设置语种变化监听器
-        MultiLanguages.setOnLanguageListener(object : OnLanguageListener {
-            override fun onAppLocaleChange(oldLocale: Locale, newLocale: Locale) {
-                // 注意：只有setAppLanguage时触发，clearAppLanguage时不触发
-                Log.i(TAG, "监听到应用切换了语种，旧语种：$oldLocale，新语种：$newLocale")
-                switchLanguage(newLocale)
-            }
-
-            override fun onSystemLocaleChange(oldLocale: Locale, newLocale: Locale) {
-                Log.i(TAG, "监听到系统切换了语种，旧语种：$oldLocale，新语种：$newLocale")
-                switchLanguage(newLocale)
-                /*val isFlowSystem = SettingUtils.isFlowSystemLanguage //MultiLanguages.isSystemLanguage(context)取值不对，一直是false
-                Log.i(TAG, "监听到系统切换了语种，旧语种：$oldLocale，新语种：$newLocale，是否跟随系统：$isFlowSystem")
-                if (isFlowSystem) {
-                    CommonUtils.switchLanguage(oldLocale, newLocale)
-                }*/
-            }
-        })
-        //English only: pin the app language so a Persian/Chinese system locale never changes labels or digits
-        Locale.setDefault(AppLocale.LOCALE)
-        if (AppLocale.needsReset(MultiLanguages.getAppLanguage(this))) {
-            MultiLanguages.setAppLanguage(this, AppLocale.LOCALE)
-        }
-        switchLanguage(AppLocale.LOCALE)
+        //Keep Java formatting/parsing in English so payloads, dates and numbers sent to the server never change
+        Locale.setDefault(AppLocale.PAYLOAD_LOCALE)
+        //Restore the standard per-app language selection (system / English / Persian)
+        AppLocale.restoreSaved()
+        switchLanguage(AppLocale.effectiveLocale(this))
+        //Create the silent and vibrate notification channels according to the user's choice
+        ForegroundNotificationChannel.ensure(this)
         //No app-lock password in this build
         AppLockUtils.clear()
+    }
+
+    override fun onConfigurationChanged(newConfig: AndroidConfiguration) {
+        super.onConfigurationChanged(newConfig)
+        val locale = newConfig.locales[0] ?: Locale.getDefault()
+        switchLanguage(locale)
     }
 
     @SuppressLint("CheckResult")
@@ -455,130 +440,146 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
     private fun switchLanguage(newLocale: Locale) {
         isNeedSpaceBetweenWords = !newLocale.language.contains("zh")
 
+        //Build tag labels with the selected UI locale even outside AppCompat activity contexts
+        val localized = AppLocale.localizedContext(this)
+        fun label(id: Int): String = localized.getString(id)
+
         //自定义模板可用变量标签
         COMMON_TAG_MAP.clear()
         COMMON_TAG_MAP.putAll(
             mapOf(
-                getString(R.string.tag_receive_time) to getString(R.string.insert_tag_receive_time),
-                getString(R.string.tag_current_time) to getString(R.string.insert_tag_current_time),
-                getString(R.string.tag_device_name) to getString(R.string.insert_tag_device_name),
-                getString(R.string.tag_app_version) to getString(R.string.insert_tag_app_version),
+                label(R.string.tag_receive_time) to label(R.string.insert_tag_receive_time),
+                label(R.string.tag_current_time) to label(R.string.insert_tag_current_time),
+                label(R.string.tag_device_name) to label(R.string.insert_tag_device_name),
+                label(R.string.tag_app_version) to label(R.string.insert_tag_app_version),
             )
         )
         SMS_TAG_MAP.clear()
         SMS_TAG_MAP.putAll(
             mapOf(
-                getString(R.string.tag_from) to getString(R.string.insert_tag_from),
-                getString(R.string.tag_sms) to getString(R.string.insert_tag_sms),
-                getString(R.string.tag_card_slot) to getString(R.string.insert_tag_card_slot),
-                getString(R.string.tag_card_subid) to getString(R.string.insert_tag_card_subid),
-                getString(R.string.tag_contact_name) to getString(R.string.insert_tag_contact_name),
-                getString(R.string.tag_phone_area) to getString(R.string.insert_tag_phone_area),
-                getString(R.string.tag_rule_title) to getString(R.string.insert_tag_rule_title),
+                label(R.string.tag_from) to label(R.string.insert_tag_from),
+                label(R.string.tag_sms) to label(R.string.insert_tag_sms),
+                label(R.string.tag_card_slot) to label(R.string.insert_tag_card_slot),
+                label(R.string.tag_card_subid) to label(R.string.insert_tag_card_subid),
+                label(R.string.tag_contact_name) to label(R.string.insert_tag_contact_name),
+                label(R.string.tag_phone_area) to label(R.string.insert_tag_phone_area),
+                label(R.string.tag_rule_title) to label(R.string.insert_tag_rule_title),
             )
         )
         CALL_TAG_MAP.clear()
         CALL_TAG_MAP.putAll(
             mapOf(
-                getString(R.string.tag_from) to getString(R.string.insert_tag_from),
-                getString(R.string.tag_sms) to getString(R.string.insert_tag_msg),
-                getString(R.string.tag_card_slot) to getString(R.string.insert_tag_card_slot),
-                getString(R.string.tag_card_subid) to getString(R.string.insert_tag_card_subid),
-                getString(R.string.tag_call_type) to getString(R.string.insert_tag_call_type),
-                getString(R.string.tag_call_duration) to getString(R.string.insert_tag_call_duration),
-                getString(R.string.tag_ring_seconds) to getString(R.string.insert_tag_ring_seconds),
-                getString(R.string.tag_call_type_code) to getString(R.string.insert_tag_call_type_code),
-                getString(R.string.tag_call_date) to getString(R.string.insert_tag_call_date),
-                getString(R.string.tag_call_uuid) to getString(R.string.insert_tag_call_uuid),
-                getString(R.string.tag_contact_name) to getString(R.string.insert_tag_contact_name),
-                getString(R.string.tag_phone_area) to getString(R.string.insert_tag_phone_area),
-                getString(R.string.tag_rule_title) to getString(R.string.insert_tag_rule_title),
+                label(R.string.tag_from) to label(R.string.insert_tag_from),
+                label(R.string.tag_sms) to label(R.string.insert_tag_msg),
+                label(R.string.tag_card_slot) to label(R.string.insert_tag_card_slot),
+                label(R.string.tag_card_subid) to label(R.string.insert_tag_card_subid),
+                label(R.string.tag_call_type) to label(R.string.insert_tag_call_type),
+                label(R.string.tag_call_duration) to label(R.string.insert_tag_call_duration),
+                label(R.string.tag_ring_seconds) to label(R.string.insert_tag_ring_seconds),
+                label(R.string.tag_call_type_code) to label(R.string.insert_tag_call_type_code),
+                label(R.string.tag_call_date) to label(R.string.insert_tag_call_date),
+                label(R.string.tag_call_uuid) to label(R.string.insert_tag_call_uuid),
+                label(R.string.tag_contact_name) to label(R.string.insert_tag_contact_name),
+                label(R.string.tag_phone_area) to label(R.string.insert_tag_phone_area),
+                label(R.string.tag_rule_title) to label(R.string.insert_tag_rule_title),
             )
         )
         APP_TAG_MAP.clear()
         APP_TAG_MAP.putAll(
             mapOf(
-                getString(R.string.tag_uid) to getString(R.string.insert_tag_uid),
-                getString(R.string.tag_package_name) to getString(R.string.insert_tag_package_name),
-                getString(R.string.tag_app_name) to getString(R.string.insert_tag_app_name),
-                getString(R.string.tag_title) to getString(R.string.insert_tag_title),
-                getString(R.string.tag_msg) to getString(R.string.insert_tag_msg),
-                getString(R.string.tag_rule_title) to getString(R.string.insert_tag_rule_title),
+                label(R.string.tag_uid) to label(R.string.insert_tag_uid),
+                label(R.string.tag_package_name) to label(R.string.insert_tag_package_name),
+                label(R.string.tag_app_name) to label(R.string.insert_tag_app_name),
+                label(R.string.tag_title) to label(R.string.insert_tag_title),
+                label(R.string.tag_msg) to label(R.string.insert_tag_msg),
+                label(R.string.tag_rule_title) to label(R.string.insert_tag_rule_title),
             )
         )
         LOCATION_TAG_MAP.clear()
         LOCATION_TAG_MAP.putAll(
             mapOf(
-                getString(R.string.tag_location) to getString(R.string.insert_tag_location),
-                getString(R.string.tag_location_longitude) to getString(R.string.insert_tag_location_longitude),
-                getString(R.string.tag_location_latitude) to getString(R.string.insert_tag_location_latitude),
-                getString(R.string.tag_location_address) to getString(R.string.insert_tag_location_address),
+                label(R.string.tag_location) to label(R.string.insert_tag_location),
+                label(R.string.tag_location_longitude) to label(R.string.insert_tag_location_longitude),
+                label(R.string.tag_location_latitude) to label(R.string.insert_tag_location_latitude),
+                label(R.string.tag_location_address) to label(R.string.insert_tag_location_address),
             )
         )
         BATTERY_TAG_MAP.clear()
         BATTERY_TAG_MAP.putAll(
             mapOf(
-                getString(R.string.tag_battery_pct) to getString(R.string.insert_tag_battery_pct),
-                getString(R.string.tag_battery_status) to getString(R.string.insert_tag_battery_status),
-                getString(R.string.tag_battery_plugged) to getString(R.string.insert_tag_battery_plugged),
-                getString(R.string.tag_battery_info) to getString(R.string.insert_tag_battery_info),
-                getString(R.string.tag_battery_info_simple) to getString(R.string.insert_tag_battery_info_simple),
+                label(R.string.tag_battery_pct) to label(R.string.insert_tag_battery_pct),
+                label(R.string.tag_battery_status) to label(R.string.insert_tag_battery_status),
+                label(R.string.tag_battery_plugged) to label(R.string.insert_tag_battery_plugged),
+                label(R.string.tag_battery_info) to label(R.string.insert_tag_battery_info),
+                label(R.string.tag_battery_info_simple) to label(R.string.insert_tag_battery_info_simple),
             )
         )
         NETWORK_TAG_MAP.clear()
         NETWORK_TAG_MAP.putAll(
             mapOf(
-                getString(R.string.tag_ipv4) to getString(R.string.insert_tag_ipv4),
-                getString(R.string.tag_ipv6) to getString(R.string.insert_tag_ipv6),
-                getString(R.string.tag_ip_list) to getString(R.string.insert_tag_ip_list),
-                getString(R.string.tag_net_type) to getString(R.string.insert_tag_net_type),
+                label(R.string.tag_ipv4) to label(R.string.insert_tag_ipv4),
+                label(R.string.tag_ipv6) to label(R.string.insert_tag_ipv6),
+                label(R.string.tag_ip_list) to label(R.string.insert_tag_ip_list),
+                label(R.string.tag_net_type) to label(R.string.insert_tag_net_type),
             )
         )
 
         CALL_TYPE_MAP.clear()
         CALL_TYPE_MAP.putAll(
             mapOf(
-                //"0" to getString(R.string.unknown_call),
-                "1" to getString(R.string.incoming_call_ended),
-                "2" to getString(R.string.outgoing_call_ended),
-                "3" to getString(R.string.missed_call),
-                "4" to getString(R.string.incoming_call_received),
-                "5" to getString(R.string.incoming_call_answered),
-                "6" to getString(R.string.outgoing_call_started),
+                //"0" to label(R.string.unknown_call),
+                "1" to label(R.string.incoming_call_ended),
+                "2" to label(R.string.outgoing_call_ended),
+                "3" to label(R.string.missed_call),
+                "4" to label(R.string.incoming_call_received),
+                "5" to label(R.string.incoming_call_answered),
+                "6" to label(R.string.outgoing_call_started),
+            )
+        )
+        PAYLOAD_CALL_TYPE_MAP.clear()
+        val payload = AppLocale.englishContext(this)
+        PAYLOAD_CALL_TYPE_MAP.putAll(
+            mapOf(
+                "1" to payload.getString(R.string.incoming_call_ended),
+                "2" to payload.getString(R.string.outgoing_call_ended),
+                "3" to payload.getString(R.string.missed_call),
+                "4" to payload.getString(R.string.incoming_call_received),
+                "5" to payload.getString(R.string.incoming_call_answered),
+                "6" to payload.getString(R.string.outgoing_call_started),
             )
         )
 
         FILED_MAP.clear()
         FILED_MAP.putAll(
             mapOf(
-                "transpond_all" to getString(R.string.rule_transpond_all),
-                "phone_num" to getString(R.string.rule_phone_num),
-                "msg_content" to getString(R.string.rule_msg_content),
-                "multi_match" to getString(R.string.rule_multi_match),
-                "package_name" to getString(R.string.rule_package_name),
-                "inform_content" to getString(R.string.rule_inform_content),
-                "call_type" to getString(R.string.rule_call_type),
-                "uid" to getString(R.string.rule_uid),
+                "transpond_all" to label(R.string.rule_transpond_all),
+                "phone_num" to label(R.string.rule_phone_num),
+                "msg_content" to label(R.string.rule_msg_content),
+                "multi_match" to label(R.string.rule_multi_match),
+                "package_name" to label(R.string.rule_package_name),
+                "inform_content" to label(R.string.rule_inform_content),
+                "call_type" to label(R.string.rule_call_type),
+                "uid" to label(R.string.rule_uid),
             )
         )
 
         CHECK_MAP.clear()
         CHECK_MAP.putAll(
             mapOf(
-                "is" to getString(R.string.rule_is),
-                "notis" to getString(R.string.rule_notis),
-                "contain" to getString(R.string.rule_contain),
-                "startwith" to getString(R.string.rule_startwith),
-                "endwith" to getString(R.string.rule_endwith),
-                "notcontain" to getString(R.string.rule_notcontain),
-                "regex" to getString(R.string.rule_regex),
+                "is" to label(R.string.rule_is),
+                "notis" to label(R.string.rule_notis),
+                "contain" to label(R.string.rule_contain),
+                "startwith" to label(R.string.rule_startwith),
+                "endwith" to label(R.string.rule_endwith),
+                "notcontain" to label(R.string.rule_notcontain),
+                "regex" to label(R.string.rule_regex),
             )
         )
 
         SIM_SLOT_MAP.clear()
         SIM_SLOT_MAP.putAll(
             mapOf(
-                "ALL" to getString(R.string.rule_any),
+                "ALL" to label(R.string.rule_any),
                 "SIM1" to "SIM1",
                 "SIM2" to "SIM2",
             )
@@ -587,26 +588,26 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
         FORWARD_STATUS_MAP.clear()
         FORWARD_STATUS_MAP.putAll(
             mapOf(
-                0 to getString(R.string.failed),
-                1 to getString(R.string.processing),
-                2 to getString(R.string.success),
+                0 to label(R.string.failed),
+                1 to label(R.string.processing),
+                2 to label(R.string.success),
             )
         )
 
         BARK_LEVEL_MAP.clear()
         BARK_LEVEL_MAP.putAll(
             mapOf(
-                "critical" to getString(R.string.bark_level_critical),
-                "active" to getString(R.string.bark_level_active),
-                "timeSensitive" to getString(R.string.bark_level_timeSensitive),
-                "passive" to getString(R.string.bark_level_passive)
+                "critical" to label(R.string.bark_level_critical),
+                "active" to label(R.string.bark_level_active),
+                "timeSensitive" to label(R.string.bark_level_timeSensitive),
+                "passive" to label(R.string.bark_level_passive)
             )
         )
 
         BARK_ENCRYPTION_ALGORITHM_MAP.clear()
         BARK_ENCRYPTION_ALGORITHM_MAP.putAll(
             mapOf(
-                "none" to getString(R.string.bark_encryption_algorithm_none),
+                "none" to label(R.string.bark_encryption_algorithm_none),
                 "AES128/CBC/PKCS7Padding" to "AES128/CBC/PKCS7Padding",
                 "AES128/ECB/PKCS7Padding" to "AES128/ECB/PKCS7Padding",
                 "AES192/CBC/PKCS7Padding" to "AES192/CBC/PKCS7Padding",

@@ -7,7 +7,7 @@ import org.junit.Test
 import java.io.File
 import java.util.Locale
 
-//The app ships in English only: webhook payloads must never carry Chinese (or localized) labels
+//Default strings stay English; Persian lives in values-fa and no Chinese locale is shipped
 class EnglishOnlyTest {
 
     private val res: File by lazy {
@@ -17,9 +17,10 @@ class EnglishOnlyTest {
     private val cjk = Regex("[\u4e00-\u9fff]")
 
     @Test
-    fun noLocalizedValueFolders() {
-        val localized = res.listFiles()!!.map { it.name }.filter { Regex("^values-(zh|en|fa)(-.*)?$").matches(it) }
+    fun noChineseLocalizedValueFolders() {
+        val localized = res.listFiles()!!.map { it.name }.filter { Regex("^values-(zh|en)(-.*)?$").matches(it) }
         assertEquals(emptyList<String>(), localized)
+        assertTrue(File(res, "values-fa/strings.xml").exists())
     }
 
     @Test
@@ -31,6 +32,13 @@ class EnglishOnlyTest {
     }
 
     @Test
+    fun persianValuesHaveNoChinese() {
+        val text = res.resolve("values-fa/strings.xml").readText()
+            .replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "")
+        assertFalse(cjk.containsMatchIn(text))
+    }
+
+    @Test
     fun callLabelsAreEnglish() {
         val strings = res.resolve("values/strings.xml").readText()
         assertTrue(strings.contains("<string name=\"contact\">Contact:</string>"))
@@ -38,11 +46,12 @@ class EnglishOnlyTest {
     }
 
     @Test
-    fun appLocaleIsEnglish() {
-        assertEquals("en", AppLocale.LOCALE.language)
-        assertTrue(AppLocale.needsReset(Locale("fa")))
-        assertTrue(AppLocale.needsReset(Locale.SIMPLIFIED_CHINESE))
-        assertFalse(AppLocale.needsReset(Locale.ENGLISH))
-        assertFalse(AppLocale.needsReset(Locale.US))
+    fun appLocaleNormalizesSupportedLanguages() {
+        assertEquals(AppLocale.TAG_PERSIAN, AppLocale.normalizeTag("fa-IR"))
+        assertEquals(AppLocale.TAG_ENGLISH, AppLocale.normalizeTag("en_US"))
+        assertEquals(AppLocale.TAG_SYSTEM, AppLocale.normalizeTag(""))
+        assertEquals(AppLocale.TAG_SYSTEM, AppLocale.normalizeTag("de"))
+        assertEquals("en", AppLocale.PAYLOAD_LOCALE.language)
+        assertEquals(Locale.ENGLISH, AppLocale.PAYLOAD_LOCALE)
     }
 }

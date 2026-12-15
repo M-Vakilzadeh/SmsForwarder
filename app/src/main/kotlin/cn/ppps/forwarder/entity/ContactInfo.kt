@@ -3,7 +3,8 @@ package cn.ppps.forwarder.entity
 import android.util.Patterns
 import com.google.gson.annotations.SerializedName
 import cn.ppps.forwarder.R
-import com.xuexiang.xutil.resource.ResUtils.getString
+import cn.ppps.forwarder.App
+import cn.ppps.forwarder.utils.AppLocale
 import java.io.Serializable
 import java.util.*
 
@@ -12,6 +13,8 @@ data class ContactInfo(
     @SerializedName("phone_number")
     val phoneNumber: String = "",
 ) : Serializable {
+    private fun payloadString(id: Int): String = AppLocale.englishContext(App.context).getString(id)
+
 
     val firstLetter: String
         get() {
@@ -19,6 +22,6 @@ data class ContactInfo(
         }
 
     override fun toString(): String {
-        return String.format(getString(R.string.contact_info), name, phoneNumber)
+        return String.format(payloadString(R.string.contact_info), name, phoneNumber)
     }
 }

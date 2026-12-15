@@ -1,10 +1,12 @@
 package cn.ppps.forwarder.activity
 
 import android.app.Activity
+import android.content.Context
 import android.os.Bundle
 import android.view.ViewGroup
 import android.view.WindowManager
 import cn.ppps.forwarder.R
+import cn.ppps.forwarder.utils.AppLocale
 import cn.ppps.forwarder.utils.CallNotePopup
 
 /**
@@ -14,6 +16,10 @@ import cn.ppps.forwarder.utils.CallNotePopup
 class CallNoteActivity : Activity() {
 
     private var prompt: CallNotePopup.Prompt? = null
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.localizedContext(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

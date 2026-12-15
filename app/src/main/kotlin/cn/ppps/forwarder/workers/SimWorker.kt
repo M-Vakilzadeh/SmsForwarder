@@ -24,6 +24,8 @@ import java.util.Date
 
 @Suppress("PrivatePropertyName", "DEPRECATION")
 class SimWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    private fun payloadString(id: Int): String = cn.ppps.forwarder.utils.AppLocale.englishContext(applicationContext).getString(id)
+
 
     private val TAG: String = SimWorker::class.java.simpleName
 
@@ -65,19 +67,19 @@ class SimWorker(context: Context, params: WorkerParameters) : CoroutineWorker(co
                 }
 
                 val msg = StringBuilder()
-                msg.append(String.format(getString(R.string.sim_state), simStateStr)).append("\n")
+                msg.append(String.format(payloadString(R.string.sim_state), simStateStr)).append("\n")
                 if (TaskUtils.simState == TelephonyManager.SIM_STATE_READY) {
                     // 获取 SIM 卡信息
                     App.SimInfoList = PhoneUtils.getSimMultiInfo()
                     //Log.d(TAG, App.SimInfoList.toString())
                     App.SimInfoList.forEach {
                         msg.append("[SIM-").append(it.key + 1).append("]\n")
-                        msg.append(getString(R.string.carrier_name)).append(": ").append(it.value.mCarrierName).append("\n")
-                        //msg.append(getString(R.string.icc_id)).append(": ").append(it.value.mIccId).append("\n")
-                        msg.append(getString(R.string.sim_slot_index)).append(": ").append(it.value.mSimSlotIndex).append("\n")
-                        msg.append(getString(R.string.number)).append(": ").append(it.value.mNumber).append("\n")
-                        msg.append(getString(R.string.country_iso)).append(": ").append(it.value.mCountryIso).append("\n")
-                        msg.append(getString(R.string.subscription_id)).append(": ").append(it.value.mSubscriptionId).append("\n")
+                        msg.append(payloadString(R.string.carrier_name)).append(": ").append(it.value.mCarrierName).append("\n")
+                        //msg.append(payloadString(R.string.icc_id)).append(": ").append(it.value.mIccId).append("\n")
+                        msg.append(payloadString(R.string.sim_slot_index)).append(": ").append(it.value.mSimSlotIndex).append("\n")
+                        msg.append(payloadString(R.string.number)).append(": ").append(it.value.mNumber).append("\n")
+                        msg.append(payloadString(R.string.country_iso)).append(": ").append(it.value.mCountryIso).append("\n")
+                        msg.append(payloadString(R.string.subscription_id)).append(": ").append(it.value.mSubscriptionId).append("\n")
                     }
                 }
 

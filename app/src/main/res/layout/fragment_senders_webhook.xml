@@ -132,7 +132,9 @@
                     android:inputType="textUri"
                     android:singleLine="true"
                     app:met_clearButton="true"
-                    tools:ignore="SpeakableTextPresentCheck,TouchTargetSizeCheck" />
+                    tools:ignore="SpeakableTextPresentCheck,TouchTargetSizeCheck" 
+            android:textDirection="ltr"
+            android:textAlignment="viewStart"/>
 
             </LinearLayout>
 
@@ -160,7 +162,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:autofillHints=""
-                    android:gravity="left|top"
+                    android:gravity="start|top"
                     android:hint="@string/optional"
                     android:inputType="textMultiLine"
                     android:minLines="3"

@@ -22,14 +22,15 @@ object DrawerMenu {
     const val HELP = 11 //10 is a space row
     const val ABOUT = 12
     const val MODE = 13
+    const val LANGUAGE = 14
 
     /** Action of every drawer row, top to bottom. */
     fun layout(simpleMode: Boolean): List<Int> = if (simpleMode) {
-        listOf(MODE, NONE, HELP, ABOUT)
+        listOf(MODE, NONE, HELP, ABOUT, LANGUAGE)
     } else {
         listOf(
             LOGS, RULES, SENDERS, SETTINGS, NONE, TASKS, SERVER, CLIENT, FRPC, APPS,
-            NONE, HELP, ABOUT, NONE, MODE,
+            NONE, HELP, ABOUT, NONE, MODE, LANGUAGE,
         )
     }
 

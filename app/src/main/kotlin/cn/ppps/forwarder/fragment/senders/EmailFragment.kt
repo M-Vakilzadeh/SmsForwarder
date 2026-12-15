@@ -458,7 +458,7 @@ class EmailFragment : BaseFragment<FragmentSendersEmailBinding?>(), View.OnClick
             }
         }
         val host = binding!!.etHost.text.toString().trim()
-        val port = binding!!.etPort.text.toString().trim()
+        val port = cn.ppps.forwarder.utils.DigitsUtils.toAsciiDigits(binding!!.etPort.text.toString().trim())
         if (mailType == getString(R.string.other_mail_type) && (TextUtils.isEmpty(host) || TextUtils.isEmpty(port))) {
             throw Exception(getString(R.string.invalid_email_server))
         }

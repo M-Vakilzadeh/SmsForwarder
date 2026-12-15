@@ -246,7 +246,9 @@
                     android:hint="@string/optional"
                     android:inputType="textUri"
                     android:singleLine="true"
-                    app:met_clearButton="true" />
+                    app:met_clearButton="true" 
+            android:textDirection="ltr"
+            android:textAlignment="viewStart"/>
 
             </LinearLayout>
 

@@ -222,7 +222,7 @@ class ClientFragment : BaseFragment<FragmentClientBinding?>(), View.OnClickListe
         when (v.id) {
             R.id.btn_wechat_miniprogram -> {
                 if (HttpServerUtils.safetyMeasures != 3) {
-                    XToastUtils.error("微信小程序只支持SM4加密传输！请前往主动控制·服务端修改安全措施！")
+                    XToastUtils.error(R.string.wechat_miniprogram_sm4_only)
                     return
                 }
                 CommonUtils.previewPicture(this, getString(R.string.url_wechat_miniprogram), null)
@@ -298,25 +298,52 @@ class ClientFragment : BaseFragment<FragmentClientBinding?>(), View.OnClickListe
 
     override fun onItemClick(itemView: View, item: PageInfo, position: Int) {
         try {
-            if (item.name != getString(R.string.api_clone) && !CommonUtils.checkUrl(HttpServerUtils.serverAddress)) {
+            //Use stable class paths instead of localized titles for feature checks
+            val classPath = item.classPath
+            val isClone = classPath == CLONE_CLASS
+            if (!isClone && !CommonUtils.checkUrl(HttpServerUtils.serverAddress)) {
                 XToastUtils.error(getString(R.string.invalid_service_address))
                 serverConfig = null
                 return
             }
-            if (serverConfig == null && item.name != getString(R.string.api_clone)) {
+            if (serverConfig == null && !isClone) {
                 XToastUtils.error(getString(R.string.click_test_button_first))
                 return
             }
-            if (serverConfig != null && ((item.name == getString(R.string.api_sms_send) && !serverConfig!!.enableApiSmsSend) || (item.name == getString(R.string.api_sms_query) && !serverConfig!!.enableApiSmsQuery) || (item.name == getString(R.string.api_call_query) && !serverConfig!!.enableApiCallQuery) || (item.name == getString(R.string.api_contact_query) && !serverConfig!!.enableApiContactQuery) || (item.name == getString(R.string.api_contact_add) && !serverConfig!!.enableApiContactAdd) || (item.name == getString(R.string.api_battery_query) && !serverConfig!!.enableApiBatteryQuery) || (item.name == getString(R.string.api_wol) && !serverConfig!!.enableApiWol) || (item.name == getString(R.string.api_location) && !serverConfig!!.enableApiLocation))) {
+            val config = serverConfig
+            val disabledOnServer = config != null && when (classPath) {
+                SMS_SEND_CLASS -> !config.enableApiSmsSend
+                SMS_QUERY_CLASS -> !config.enableApiSmsQuery
+                CALL_QUERY_CLASS -> !config.enableApiCallQuery
+                CONTACT_QUERY_CLASS -> !config.enableApiContactQuery
+                CONTACT_ADD_CLASS -> !config.enableApiContactAdd
+                BATTERY_QUERY_CLASS -> !config.enableApiBatteryQuery
+                WOL_CLASS -> !config.enableApiWol
+                LOCATION_CLASS -> !config.enableApiLocation
+                else -> false
+            }
+            if (disabledOnServer) {
                 XToastUtils.error(getString(R.string.disabled_on_the_server))
                 return
             }
-            @Suppress("UNCHECKED_CAST") PageOption.to(Class.forName(item.classPath) as Class<XPageFragment>).setNewActivity(true).open(this)
+            @Suppress("UNCHECKED_CAST") PageOption.to(Class.forName(classPath) as Class<XPageFragment>).setNewActivity(true).open(this)
         } catch (e: Exception) {
             e.printStackTrace()
             Log.e(TAG, "onItemClick error: ${e.message}")
             XToastUtils.error(e.message.toString())
         }
+    }
+
+    private companion object {
+        const val CLONE_CLASS = "cn.ppps.forwarder.fragment.client.CloneFragment"
+        const val SMS_SEND_CLASS = "cn.ppps.forwarder.fragment.client.SmsSendFragment"
+        const val SMS_QUERY_CLASS = "cn.ppps.forwarder.fragment.client.SmsQueryFragment"
+        const val CALL_QUERY_CLASS = "cn.ppps.forwarder.fragment.client.CallQueryFragment"
+        const val CONTACT_QUERY_CLASS = "cn.ppps.forwarder.fragment.client.ContactQueryFragment"
+        const val CONTACT_ADD_CLASS = "cn.ppps.forwarder.fragment.client.ContactAddFragment"
+        const val BATTERY_QUERY_CLASS = "cn.ppps.forwarder.fragment.client.BatteryQueryFragment"
+        const val WOL_CLASS = "cn.ppps.forwarder.fragment.client.WolSendFragment"
+        const val LOCATION_CLASS = "cn.ppps.forwarder.fragment.client.LocationFragment"
     }
 
     private fun queryConfig(needToast: Boolean) {
@@ -329,7 +356,7 @@ class ClientFragment : BaseFragment<FragmentClientBinding?>(), View.OnClickListe
 
         val clientSignKey = HttpServerUtils.clientSignKey
         if (HttpServerUtils.clientSafetyMeasures != 0 && TextUtils.isEmpty(clientSignKey)) {
-            if (needToast) XToastUtils.error("请输入签名密钥/RSA公钥/SM4密钥")
+            if (needToast) XToastUtils.error(R.string.client_sign_key_required)
             return
         }
 

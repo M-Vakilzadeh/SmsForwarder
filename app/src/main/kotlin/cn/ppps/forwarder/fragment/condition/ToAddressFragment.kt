@@ -208,9 +208,9 @@ class ToAddressFragment : BaseFragment<FragmentTasksConditionToAddressBinding?>(
     //检查设置
     @SuppressLint("SetTextI18n")
     private fun checkSetting(updateView: Boolean = false): LocationSetting {
-        val longitude = binding!!.etLongitude.text.toString().toDouble()
-        val latitude = binding!!.etLatitude.text.toString().toDouble()
-        val distance = binding!!.etDistance.text.toString().toDouble()
+        val longitude = cn.ppps.forwarder.utils.DigitsUtils.parseDoubleOrNull(binding!!.etLongitude.text.toString()) ?: 0.0
+        val latitude = cn.ppps.forwarder.utils.DigitsUtils.parseDoubleOrNull(binding!!.etLatitude.text.toString()) ?: 0.0
+        val distance = cn.ppps.forwarder.utils.DigitsUtils.parseDoubleOrNull(binding!!.etDistance.text.toString()) ?: 0.0
         val address = binding!!.etAddress.text.toString()
         val calcType = when (binding!!.rgCalcType.checkedRadioButtonId) {
             R.id.rb_calc_type_distance -> {

@@ -6,6 +6,8 @@ import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.text.BidiFormatter
+import androidx.core.text.TextDirectionHeuristicsCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import cn.ppps.forwarder.App
@@ -158,10 +160,12 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
         if (binding == null) return
         binding!!.tvUser.text = ServerInfo.deviceName(SettingUtils.extraDeviceMark)
         val baseUrl = ServerInfo.baseUrl(SettingUtils.callNoteUrl, SettingUtils.netAlertUrl)
-        binding!!.tvBaseUrl.text = getString(
-            R.string.simple_base_url,
-            baseUrl.ifBlank { getString(R.string.simple_not_configured) }
-        )
+        val shownUrl = if (baseUrl.isBlank()) {
+            getString(R.string.simple_not_configured)
+        } else {
+            BidiFormatter.getInstance().unicodeWrap(baseUrl, TextDirectionHeuristicsCompat.LTR)
+        }
+        binding!!.tvBaseUrl.text = getString(R.string.simple_base_url, shownUrl)
         renderSyncState()
         binding!!.tvOnlineState.text = getString(R.string.simple_last_online, relativeTime(SettingUtils.lastOnlineTime))
         binding!!.tvBatch.text = BatchSchedule.text(requireContext())

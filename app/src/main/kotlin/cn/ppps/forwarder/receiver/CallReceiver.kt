@@ -5,7 +5,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.google.gson.Gson
-import cn.ppps.forwarder.App.Companion.CALL_TYPE_MAP
+import cn.ppps.forwarder.App.Companion.PAYLOAD_CALL_TYPE_MAP
 import cn.ppps.forwarder.R
 import cn.ppps.forwarder.entity.MsgInfo
 import cn.ppps.forwarder.utils.CallNotePopup
@@ -48,12 +48,13 @@ open class CallReceiver : PhoneStateReceiver() {
             }
 
             val contacts = PhoneUtils.getContactByNumber(phoneNumber)
-            val contactName = if (contacts.isNotEmpty()) contacts[0].name else getString(R.string.unknown_number)
+            val payload = cn.ppps.forwarder.utils.AppLocale.englishContext(context)
+            val contactName = if (contacts.isNotEmpty()) contacts[0].name else payload.getString(R.string.unknown_number)
 
             val msg = StringBuilder()
-            msg.append(getString(R.string.contact)).append(contactName).append("\n")
-            msg.append(getString(R.string.mandatory_type))
-            msg.append(CALL_TYPE_MAP[callType.toString()] ?: getString(R.string.unknown_call))
+            msg.append(payload.getString(R.string.contact)).append(contactName).append("\n")
+            msg.append(payload.getString(R.string.mandatory_type))
+            msg.append(PAYLOAD_CALL_TYPE_MAP[callType.toString()] ?: payload.getString(R.string.unknown_call))
 
             val msgInfo = MsgInfo("call", phoneNumber.toString(), msg.toString(), Date(), "", -1, 0, callType)
             msgInfo.callLogMissing = callLogMissing

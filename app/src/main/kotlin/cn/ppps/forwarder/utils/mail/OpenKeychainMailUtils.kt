@@ -1,5 +1,8 @@
 package cn.ppps.forwarder.utils.mail
 
+import cn.ppps.forwarder.App
+import cn.ppps.forwarder.R
+
 import jakarta.activation.DataHandler
 import jakarta.activation.FileDataSource
 import jakarta.mail.Message
@@ -44,7 +47,7 @@ class OpenKeychainMailUtils(
 
     /** 发送加密（可选签名）邮件，公钥按收件人邮箱由OpenKeychain自动匹配 */
     fun sendEncryptedEmail(): Pair<Boolean, String> = try {
-        if (toAddress.isEmpty()) throw IllegalArgumentException("收件人邮箱（toAddress）不能为空")
+        if (toAddress.isEmpty()) throw IllegalArgumentException(App.context.getString(R.string.mail_recipient_required))
         val message = buildOriginalMessage()
         applyOpenKeychainToOriginalMessage(message)
         Transport.send(message)

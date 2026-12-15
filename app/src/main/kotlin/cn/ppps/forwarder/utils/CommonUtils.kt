@@ -160,7 +160,8 @@ class CommonUtils private constructor() {
                 ServiceProtocolFragment.KEY_PROTOCOL_TITLE, if (isPrivacy) getString(R.string.title_privacy_protocol) else getString(
                     R.string.title_user_protocol
                 )
-            ).putBoolean(ServiceProtocolFragment.KEY_IS_IMMERSIVE, isImmersive).open(fragment!!)
+            ).putBoolean(ServiceProtocolFragment.KEY_IS_IMMERSIVE, isImmersive)
+                .putBoolean(ServiceProtocolFragment.KEY_IS_PRIVACY, isPrivacy).open(fragment!!)
         }
 
         /**
@@ -256,7 +257,8 @@ class CommonUtils private constructor() {
         }
 
         //是否合法的IP地址
-        fun checkIP(ip: String): String {
+        fun checkIP(ipInput: String): String {
+            val ip = DigitsUtils.toAsciiDigits(ipInput)
             if (TextUtils.isEmpty(ip)) return "Neither"
 
             if (ip.contains(".")) {
@@ -278,7 +280,8 @@ class CommonUtils private constructor() {
         }
 
         //是否合法的端口号
-        fun checkPort(port: String): Boolean {
+        fun checkPort(portInput: String): Boolean {
+            val port = DigitsUtils.toAsciiDigits(portInput)
             if (TextUtils.isEmpty(port)) return false
             val pattenPort = Pattern.compile("^((6[0-4]\\d{3}|65[0-4]\\d{2}|655[0-2]\\d|6553[0-5])|[0-5]?\\d{0,4})$")
             return pattenPort.matcher(port).matches()

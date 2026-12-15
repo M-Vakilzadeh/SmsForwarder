@@ -1,7 +1,8 @@
 package cn.ppps.forwarder.entity
 
 import cn.ppps.forwarder.R
-import com.xuexiang.xutil.resource.ResUtils.getString
+import cn.ppps.forwarder.App
+import cn.ppps.forwarder.utils.AppLocale
 import java.io.Serializable
 
 data class LocationInfo(
@@ -11,14 +12,16 @@ data class LocationInfo(
     var time: String = "",
     var provider: String = ""
 ) : Serializable {
+    private fun payloadString(id: Int): String = AppLocale.englishContext(App.context).getString(id)
+
 
     override fun toString(): String {
         var msg = ""
-        msg += "\n" + String.format(getString(R.string.location_longitude), longitude)
-        msg += "\n" + String.format(getString(R.string.location_latitude), latitude)
-        if (address != "") msg += "\n" + String.format(getString(R.string.location_address), address)
-        if (time != "") msg += "\n" + String.format(getString(R.string.location_time), time)
-        if (provider != "") msg += "\n" + String.format(getString(R.string.location_provider), provider)
+        msg += "\n" + String.format(payloadString(R.string.location_longitude), longitude)
+        msg += "\n" + String.format(payloadString(R.string.location_latitude), latitude)
+        if (address != "") msg += "\n" + String.format(payloadString(R.string.location_address), address)
+        if (time != "") msg += "\n" + String.format(payloadString(R.string.location_time), time)
+        if (provider != "") msg += "\n" + String.format(payloadString(R.string.location_provider), provider)
         return msg + "\n"
     }
 

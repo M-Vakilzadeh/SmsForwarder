@@ -2490,7 +2490,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:autofillHints=""
-                    android:gravity="left|top"
+                    android:gravity="start|top"
                     android:inputType="textMultiLine"
                     android:minLines="1"
                     android:text=""
@@ -2637,14 +2637,13 @@
             </LinearLayout>
 
             <LinearLayout
-                android:visibility="gone"
+                android:id="@+id/layout_language"
                 style="@style/BarStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
-                android:orientation="vertical"
-                tools:ignore="RtlSymmetry">
+                android:orientation="vertical">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -2655,13 +2654,14 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/multi_languages"
+                        android:text="@string/language"
                         android:textStyle="bold" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
+                        android:layout_weight="1"
                         android:text="@string/multi_languages_tips"
                         android:textSize="@dimen/text_size_mini"
                         tools:ignore="SmallSp" />
@@ -2684,6 +2684,11 @@
                         android:id="@+id/rb_main_language_en"
                         style="@style/rg_rb_style"
                         android:text="@string/english" />
+
+                    <RadioButton
+                        android:id="@+id/rb_main_language_fa"
+                        style="@style/rg_rb_style"
+                        android:text="@string/persian" />
 
                 </RadioGroup>
 

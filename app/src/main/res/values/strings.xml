@@ -1375,7 +1375,7 @@
     <string name="simple_calls_count">%1$d calls</string>
     <string name="simple_no_calls">No calls</string>
     <string name="simple_filter_all_dates">All dates</string>
-    <string name="simple_filter_range">Date: %1$s</string>
+    <string name="simple_filter_range">Filtered: %1$s</string>
     <string name="simple_filter_title">Select date range</string>
     <string name="simple_filter_from">From</string>
     <string name="simple_filter_to">To</string>

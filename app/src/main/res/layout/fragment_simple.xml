@@ -171,15 +171,18 @@
             android:id="@+id/btn_filter"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="#EEF3F7"
+            android:background="@drawable/bg_date_filter"
             android:clickable="true"
+            android:drawableStart="@drawable/ic_calendar"
+            android:drawablePadding="6dp"
             android:focusable="true"
+            android:gravity="center_vertical"
             android:paddingStart="12dp"
-            android:paddingTop="6dp"
+            android:paddingTop="7dp"
             android:paddingEnd="12dp"
-            android:paddingBottom="6dp"
+            android:paddingBottom="7dp"
             android:text="@string/simple_filter_all_dates"
-            android:textColor="#37474F"
+            android:textColor="@color/date_filter_text"
             android:textSize="12sp" />
 
         <TextView

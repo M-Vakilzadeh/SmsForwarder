@@ -1,5 +1,6 @@
 package cn.ppps.forwarder.fragment
 
+import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
 import android.view.LayoutInflater
@@ -213,6 +214,8 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
         } ?: allCalls
         adapter.submit(shown)
         binding!!.tvCount.text = getString(R.string.simple_calls_count, shown.size)
+        binding!!.btnFilter.isSelected = range != null
+        binding!!.btnFilter.setTypeface(binding!!.btnFilter.typeface, if (range != null) Typeface.BOLD else Typeface.NORMAL)
         binding!!.btnFilter.text = range?.let {
             getString(R.string.simple_filter_range, it.label())
         } ?: getString(R.string.simple_filter_all_dates)

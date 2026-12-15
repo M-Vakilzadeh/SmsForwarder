@@ -7,16 +7,12 @@ import cn.ppps.forwarder.App
 import cn.ppps.forwarder.BuildConfig
 import cn.ppps.forwarder.R
 import cn.ppps.forwarder.core.BaseFragment
-import cn.ppps.forwarder.core.webview.AgentWebActivity
 import cn.ppps.forwarder.databinding.FragmentAboutBinding
 import cn.ppps.forwarder.utils.AppUtils
 import cn.ppps.forwarder.utils.CacheUtils
 import cn.ppps.forwarder.utils.CommonUtils.Companion.gotoProtocol
-import cn.ppps.forwarder.utils.CommonUtils.Companion.previewMarkdown
-import cn.ppps.forwarder.utils.CommonUtils.Companion.previewPicture
 import cn.ppps.forwarder.utils.CommonUtils.Companion.restartApplication
 import cn.ppps.forwarder.utils.HistoryUtils
-import cn.ppps.forwarder.utils.HttpServerUtils
 import cn.ppps.forwarder.utils.Log
 import cn.ppps.forwarder.utils.SettingUtils
 import cn.ppps.forwarder.utils.XToastUtils
@@ -70,13 +66,6 @@ class AboutFragment : BaseFragment<FragmentAboutBinding?>(), SuperTextView.OnSup
             SettingUtils.autoCheckUpdate = isChecked
         }
 
-        binding!!.sbJoinPreviewProgram.isChecked = SettingUtils.joinPreviewProgram
-        binding!!.sbJoinPreviewProgram.setOnCheckedChangeListener { _, isChecked ->
-            SettingUtils.joinPreviewProgram = isChecked
-            if (isChecked) {
-                XToastUtils.success(getString(R.string.join_preview_program_tips))
-            }
-        }
     }
 
     override fun initListeners() {
@@ -109,17 +98,7 @@ class AboutFragment : BaseFragment<FragmentAboutBinding?>(), SuperTextView.OnSup
                 XToastUtils.error(e.message.toString())
             }
         }
-        binding!!.btnGithub.setOnClickListener {
-            AgentWebActivity.goWeb(context, getString(R.string.url_project_github))
-        }
-        binding!!.btnGitee.setOnClickListener {
-            AgentWebActivity.goWeb(context, getString(R.string.url_project_gitee))
-        }
-
-        binding!!.menuJoinPreviewProgram.setOnSuperTextViewClickListener(this)
         binding!!.menuVersion.setOnSuperTextViewClickListener(this)
-        binding!!.menuWechatMiniprogram.setOnSuperTextViewClickListener(this)
-        binding!!.menuDonation.setOnSuperTextViewClickListener(this)
         binding!!.menuUserProtocol.setOnSuperTextViewClickListener(this)
         binding!!.menuPrivacyProtocol.setOnSuperTextViewClickListener(this)
     }
@@ -127,10 +106,6 @@ class AboutFragment : BaseFragment<FragmentAboutBinding?>(), SuperTextView.OnSup
     @SingleClick
     override fun onClick(v: SuperTextView) {
         when (v.id) {
-            R.id.menu_join_preview_program -> {
-                XToastUtils.info(getString(R.string.join_preview_program_tips))
-            }
-
             R.id.menu_version -> {
                 XToastUtils.info(
                     String.format(
@@ -141,18 +116,6 @@ class AboutFragment : BaseFragment<FragmentAboutBinding?>(), SuperTextView.OnSup
                         BuildConfig.GIT_COMMIT_ID
                     )
                 )
-            }
-
-            R.id.menu_donation -> {
-                previewMarkdown(this, getString(R.string.about_item_donation_link), getString(R.string.url_donation_link), false)
-            }
-
-            R.id.menu_wechat_miniprogram -> {
-                if (HttpServerUtils.safetyMeasures != 3) {
-                    XToastUtils.error("微信小程序只支持SM4加密传输！请前往主动控制·服务端修改安全措施！")
-                    //return
-                }
-                previewPicture(this, getString(R.string.url_wechat_miniprogram), null)
             }
 
             R.id.menu_user_protocol -> {

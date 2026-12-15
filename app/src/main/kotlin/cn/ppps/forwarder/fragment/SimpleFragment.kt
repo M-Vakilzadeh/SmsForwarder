@@ -21,6 +21,7 @@ import cn.ppps.forwarder.utils.BatchSchedule
 import cn.ppps.forwarder.utils.CallHistory
 import cn.ppps.forwarder.utils.DateRange
 import cn.ppps.forwarder.utils.DateRangePickerDialog
+import cn.ppps.forwarder.utils.EVENT_ONLINE_UPDATED
 import cn.ppps.forwarder.utils.EVENT_SYNC_FINISHED
 import cn.ppps.forwarder.utils.JalaliDate
 import cn.ppps.forwarder.utils.LocalCallStatus
@@ -76,6 +77,10 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
         binding!!.layoutAccess.setOnClickListener { showAccessDialog() }
         binding!!.btnSync.setOnClickListener { syncNow() }
         binding!!.btnFilter.setOnClickListener { showDateFilter() }
+
+        LiveEventBus.get(EVENT_ONLINE_UPDATED, Long::class.java).observe(viewLifecycleOwner) {
+            renderHeader()
+        }
 
         LiveEventBus.get(EVENT_SYNC_FINISHED, Boolean::class.java).observe(viewLifecycleOwner) { ok ->
             if (binding == null) return@observe

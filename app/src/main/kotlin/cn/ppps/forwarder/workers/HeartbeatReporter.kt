@@ -10,11 +10,13 @@ import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import cn.ppps.forwarder.core.Core
 import cn.ppps.forwarder.utils.AppUtils
+import cn.ppps.forwarder.utils.EVENT_ONLINE_UPDATED
 import cn.ppps.forwarder.utils.Log
 import cn.ppps.forwarder.utils.SettingUtils
 import cn.ppps.forwarder.utils.sender.WebhookResult
 import cn.ppps.forwarder.utils.sender.WebhookSyncUtils
 import com.google.gson.Gson
+import com.jeremyliao.liveeventbus.LiveEventBus
 import com.xuexiang.xutil.net.NetworkUtils
 
 enum class HeartbeatOutcome { SUCCESS, RETRY, GAVE_UP }
@@ -37,10 +39,12 @@ object HeartbeatReporter {
                 Log.d(TAG, "No enabled webhook channel; skipping heartbeat")
                 return HeartbeatOutcome.GAVE_UP
             }
-            val url = WebhookSyncUtils.heartbeatUrl(setting)
+            val url = WebhookSyncUtils.heartbeatUrl(setting, SettingUtils.netAlertUrl)
             when (val result = WebhookSyncUtils.postJson(setting, url, Gson().toJson(buildPayload(context)))) {
                 is WebhookResult.Success -> {
-                    SettingUtils.lastOnlineTime = System.currentTimeMillis()
+                    val now = System.currentTimeMillis()
+                    SettingUtils.lastOnlineTime = now
+                    LiveEventBus.get(EVENT_ONLINE_UPDATED, Long::class.java).post(now)
                     HeartbeatOutcome.SUCCESS
                 }
                 is WebhookResult.RetryableFailure -> {
@@ -106,6 +110,7 @@ object HeartbeatReporter {
             "oem" to (Build.MANUFACTURER + " " + Build.MODEL),
             "battery_pct" to batteryPct,
             "charging" to charging,
+            "connected" to true,
             "network_type" to networkType,
             "pending_logs" to pendingLogs,
             "last_success_time" to SettingUtils.lastForwardSuccessTime,

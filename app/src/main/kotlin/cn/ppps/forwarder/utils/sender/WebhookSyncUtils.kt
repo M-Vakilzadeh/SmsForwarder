@@ -346,11 +346,11 @@ object WebhookSyncUtils {
         return if (jsonStr.length >= 2) jsonStr.substring(1, jsonStr.length - 1) else jsonStr
     }
 
-    // ---------- 供 T7 通道 C（对账批量）/ D（心跳）复用 ----------
+    // ---------- Reused by T7 channels C (batch reconcile) and D (heartbeat) ----------
 
     /**
-     * 取第一个「启用」的 Webhook 通道配置，用于派生 /call/batch、/heartbeat 的地址，
-     * 并复用其代理 / 忽略证书 / 超时设置。必须在工作线程调用（读数据库）。
+     * Returns the first enabled Webhook channel config, used to derive the logger-alert address and
+     * reuse its proxy / certificate / timeout settings. Must be called on a worker thread (reads DB).
      */
     fun resolveWebhookSetting(): WebhookSetting? {
         return try {
@@ -359,19 +359,21 @@ object WebhookSyncUtils {
                 ?.let { Gson().fromJson(it.jsonSetting, WebhookSetting::class.java) }
                 ?.takeIf { !TextUtils.isEmpty(it.webServer) }
         } catch (e: Exception) {
-            Log.e(TAG, "解析 Webhook 通道配置失败：${e.message}", e)
+            Log.e(TAG, "Failed to parse Webhook channel config: ${e.message}", e)
             null
         }
     }
 
-    //约定 webServer 指向 /call：批量端点即 /call/batch
+    //The configured webServer points at /call, so the batch endpoint is /call/batch
     fun batchUrl(setting: WebhookSetting): String = setting.webServer.trim().trimEnd('/') + "/batch"
 
-    //心跳端点 /heartbeat 与 /call 同级
-    fun heartbeatUrl(setting: WebhookSetting): String {
+    //The online logger endpoint is the configured network-alert URL, or a sibling /logger-alert of webServer
+    fun heartbeatUrl(setting: WebhookSetting, configuredUrl: String = ""): String {
+        val configured = configuredUrl.trim()
+        if (configured.isNotEmpty()) return configured
         val base = setting.webServer.trim().trimEnd('/')
         val parent = base.substringBeforeLast('/', base)
-        return "$parent/heartbeat"
+        return "$parent/logger-alert"
     }
 
     /**

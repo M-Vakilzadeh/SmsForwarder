@@ -59,6 +59,7 @@ import cn.ppps.forwarder.utils.AppLocale
 import cn.ppps.forwarder.utils.AppLockUtils
 import cn.ppps.forwarder.utils.SettingUtils
 import cn.ppps.forwarder.utils.SharedPreference
+import cn.ppps.forwarder.utils.SimpleMode
 import cn.ppps.forwarder.utils.sdkinit.XBasicLibInit
 import cn.ppps.forwarder.utils.sdkinit.XUpdateInit
 import cn.ppps.forwarder.utils.tinker.TinkerLoadLibrary
@@ -371,6 +372,11 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
         Core.init(this)
         // 配置文件初始化
         SharedPreference.init(applicationContext)
+        //Simple mode is the default; phones updating from an older build start simple once
+        if (SimpleMode.shouldResetOnUpdate(SettingUtils.lastVersionCode, BuildConfig.VERSION_CODE)) {
+            SettingUtils.simpleMode = SimpleMode.DEFAULT
+        }
+        SettingUtils.lastVersionCode = BuildConfig.VERSION_CODE
         // X系列基础库初始化
         XBasicLibInit.init(this)
         // 初始化日志打印

@@ -83,7 +83,7 @@ object DefaultConfig {
                 SettingUtils.extraDeviceMark = deviceName
                 if (!APP_LOCK_ON_IMPORT) AppLockUtils.clear()
                 //Required on every install: simple UI by default and Cactus keep-alive on
-                SettingUtils.simpleMode = true
+                SettingUtils.simpleMode = SimpleMode.DEFAULT
                 SettingUtils.enableCactus = true
                 //A new setup always uploads the whole call log once on the next sync
                 SettingUtils.callHistorySeeded = false

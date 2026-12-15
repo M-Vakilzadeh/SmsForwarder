@@ -110,6 +110,7 @@ const val SP_LAST_FORWARD_SUCCESS_TIME = "last_forward_success_time"
 
 //Simple/Expert UI mode (simple is the default for personnel)
 const val SP_SIMPLE_MODE = "simple_mode"
+const val SP_LAST_VERSION_CODE = "last_version_code"
 
 //Last successful online (heartbeat) report and last completed manual/open sync
 const val SP_LAST_ONLINE_TIME = "last_online_time"

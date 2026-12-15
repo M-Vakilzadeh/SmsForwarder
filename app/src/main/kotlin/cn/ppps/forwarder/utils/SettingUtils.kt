@@ -123,7 +123,8 @@ class SettingUtils private constructor() {
         var lastForwardSuccessTime: Long by SharedPreference(SP_LAST_FORWARD_SUCCESS_TIME, 0L)
 
         //Simple mode is the default; the full expert UI is opened from the left menu
-        var simpleMode: Boolean by SharedPreference(SP_SIMPLE_MODE, true)
+        var simpleMode: Boolean by SharedPreference(SP_SIMPLE_MODE, SimpleMode.DEFAULT)
+        var lastVersionCode: Int by SharedPreference(SP_LAST_VERSION_CODE, 0)
 
         //Last successful online report and last completed sync, shown on the simple screen
         var lastOnlineTime: Long by SharedPreference(SP_LAST_ONLINE_TIME, 0L)

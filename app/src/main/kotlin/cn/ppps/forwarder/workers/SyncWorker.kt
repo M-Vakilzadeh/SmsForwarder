@@ -40,11 +40,18 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         try {
             if (WebhookSyncUtils.resolveWebhookSetting() == null) {
-                Log.d(TAG, "No enabled webhook channel; sync skipped")
-                return@withContext Result.success()
+                Log.d(TAG, "No enabled webhook channel; sync failed")
+                LiveEventBus.get(EVENT_SYNC_FINISHED, Boolean::class.java).post(false)
+                return@withContext Result.failure()
             }
 
-            HeartbeatReporter.report(applicationContext)
+            //Do not claim success or queue anything when the server address is wrong or unreachable
+            val heartbeat = HeartbeatReporter.report(applicationContext)
+            if (!heartbeat.serverReachable()) {
+                Log.w(TAG, "Sync failed: server unavailable ($heartbeat)")
+                LiveEventBus.get(EVENT_SYNC_FINISHED, Boolean::class.java).post(false)
+                return@withContext Result.failure()
+            }
 
             queueNewCalls()
             resendPendingLogs()
@@ -55,7 +62,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         } catch (e: Exception) {
             Log.e(TAG, "Sync failed: ${e.message}", e)
             LiveEventBus.get(EVENT_SYNC_FINISHED, Boolean::class.java).post(false)
-            Result.retry()
+            Result.failure()
         }
     }
 

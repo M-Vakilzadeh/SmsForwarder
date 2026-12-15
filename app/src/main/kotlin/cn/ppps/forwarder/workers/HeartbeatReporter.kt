@@ -21,6 +21,9 @@ import com.xuexiang.xutil.net.NetworkUtils
 
 enum class HeartbeatOutcome { SUCCESS, RETRY, GAVE_UP }
 
+/** A full sync only counts as successful when the server actually accepted the online report. */
+fun HeartbeatOutcome.serverReachable(): Boolean = this == HeartbeatOutcome.SUCCESS
+
 /**
  * Sends the device status ("online") report.
  *

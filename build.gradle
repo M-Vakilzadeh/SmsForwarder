@@ -4,6 +4,8 @@ buildscript {
     apply from: './versions.gradle'
     addRepos(repositories) //增加代码仓库
     dependencies {
+        //AGP 7.2.2 bundles an old R8 that crashes on the Android 15 (API 35) android.jar
+        classpath 'com.android.tools:r8:8.3.37'
         classpath deps.android_gradle_plugin
         classpath deps.android_maven_gradle_plugin
         //图片压缩

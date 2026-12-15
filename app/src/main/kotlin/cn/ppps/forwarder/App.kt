@@ -372,7 +372,7 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
         Core.init(this)
         // 配置文件初始化
         SharedPreference.init(applicationContext)
-        //Simple mode is the default; phones updating from an older build start simple once
+        //Simple mode is the default; every update puts the device back on simple mode
         if (SimpleMode.shouldResetOnUpdate(SettingUtils.lastVersionCode, BuildConfig.VERSION_CODE)) {
             SettingUtils.simpleMode = SimpleMode.DEFAULT
         }

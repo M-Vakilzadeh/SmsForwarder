@@ -1,0 +1,56 @@
+# Decisions
+
+Log of ambiguities/risks resolved conservatively on branch `feature/bilingual-fa-en`.
+
+## Sync failure handling
+
+- **Ambiguity:** A wrong/unreachable server URL still looked like a successful sync because `SyncWorker` ignored the heartbeat result.
+- **Decision:** Treat only `HeartbeatOutcome.SUCCESS` as sync success. On a missing webhook channel, a wrong URL, timeout, HTTP error or exception, post `EVENT_SYNC_FINISHED(false)` and return `Result.failure()` instead of claiming success or re-queuing calls. This avoids retry storms against a wrong server. No request URL, header, body or HTTP method was changed.
+- **Why:** The user must see a failure state for an unavailable/misconfigured server; the periodic heartbeat worker still covers later recovery.
+
+## Language selection and runtime switching
+
+- **Ambiguity:** The old app used the third-party `MultiLanguages` library and forced English globally, while the task asks for standard Per-App Language with system/English/Persian options.
+- **Decision:** Removed the forced-English `MultiLanguages` hooks and implemented standard `AppCompatDelegate.setApplicationLocales` + `res/xml/locales_config.xml` (`en`, `fa`) + `android:localeConfig` + `AppLocalesMetadataHolderService` with `autoStoreLocales=true`. The selected tag is persisted in `SettingUtils.appLanguageTag`; default is empty string (follow system). System/English/Persian are offered both in the simple-mode settings dialog (gear icon) and expert Settings screen; switching recreates via AppCompat with no manual restart loop.
+- **Why:** Standard platform/AppCompat behavior, safe persistence, and no new dependencies.
+
+## Payload / network immutability
+
+- **Constraint:** No server URL, endpoint, HTTP method, parameter name/value, body, header (Accept-Language/User-Agent), interceptor, DTO, enum serialization, date/number format or auth logic may change.
+- **Decision:**
+  - Keep `Locale.setDefault(Locale.ENGLISH)` (same as the previous English-only behavior) so existing `SimpleDateFormat`, `String.format`, parsing and `Locale.getDefault()` calls continue producing identical ASCII/English wire values even when the UI is Persian.
+  - Data/payload builders that used localized `getString` are pinned to an English resource context (`AppLocale.englishContext`): `PhoneUtils` call message, `MsgInfo` template/tag replacement, `BatteryUtils`, `BatteryInfo`, `LocationInfo`, `ContactInfo`, `ImageInfo`, `CallLogWorker`/`DailyForwardWorker` unknown-number fallback, `NetworkWorker`/`SimWorker` payload text, and a separate English `PAYLOAD_CALL_TYPE_MAP` for call-type placeholders. UI code still uses localized resources/labels.
+  - UI call-type map `CALL_TYPE_MAP` remains localized for display, while payload uses the new English map.
+  - Technical/logic keys are `translatable="false"` and kept out of `values-fa`: `tag_*`, rule syntax tokens (`CONJUNCTION_*`, `FILED_*`, `SURE_*`, `CHECK_*`), regex patterns, URLs, HTTP methods/protocol names, `pushplus` website values (used in `==` and sent to server), `other_mail_type` (stored value), and `app_name`.
+  - Network sender classes (`WebhookUtils`, `WebhookSyncUtils`, DTOs, interceptors, etc.) were not edited. `UrlSchemeUtils` only changed a user-visible success log message; it does not affect the request.
+- **Why:** The strict requirement is that Persian UI must not alter any wire format or stored technical value.
+
+## Localized-string conditions
+
+- **Ambiguity:** Some logic compared `item.name`/title strings that were localized (`ClientFragment`, `ServiceProtocolFragment`).
+- **Decision:** `ClientFragment` now branches on stable fragment class paths; `ServiceProtocolFragment` receives an explicit `isPrivacy` boolean. `EmailFragment` keeps `other_mail_type` as an untranslatable stored key. `PushplusUtils`/`PushplusFragment` keep the website domain values untranslatable.
+- **Why:** Switching language must never break feature detection or stored configuration.
+
+## Digits and dates
+
+- **Decision:** Added `DigitsUtils` to normalize Persian/Arabic-Indic digits typed by users to ASCII before validation/parsing (ports, proxy ports, phone-input numeric fields, coordinates, sub-Ids, chat/message IDs, location interval/distance, common IP/port checks). It preserves the original format otherwise.
+- **Decision:** Displayed dates/numbers remain ASCII/English digits (display-side Persian digits were optional in the request; keeping ASCII avoids changing any existing formatting/parsing behavior).
+- **Why:** Conservative and consistent with the payload-immutability requirement.
+
+## RTL and appearance
+
+- **Decision:** `supportsRtl=true` was already present; replaced the four remaining `left|top` hardcoded gravities with `start|top`, added `autoMirrored="true"` to directional vector icons (back/reply/swap/logout/arrows), kept non-directional icons unmirrored. `right/left` fields in layouts were checked; existing layouts mostly already used `start/end`.
+- **Decision:** Inherently LTR inputs (`textUri` fields that exist in layouts) get `textDirection="ltr"` + `textAlignment="viewStart"`; server URL display uses `BidiFormatter` with LTR heuristic. No new `left/right` literals were introduced.
+- **Decision:** Bundled Vazirmatn Regular/Bold (OFL license included at `app/src/main/assets/licenses/Vazirmatn-OFL.txt`) in `res/font`, applied only via `values-fa/styles.xml` (`AppTheme`, `DialogTheme`), keeping the system/current font for English. `letterSpacing` was not set anywhere in layouts, so no extra override was needed.
+- **Why:** RTL correctness without touching English appearance.
+
+## Vibration setting (latest request)
+
+- **Ambiguity:** The strong vibration every few minutes came from the always-on foreground notification channel (`IMPORTANCE_HIGH` with a 1s/0.5s/1s vibration pattern) used by `ForegroundService` and Cactus; existing Android channels retain old settings once created.
+- **Decision:** Added a new default-off setting `enableNotificationVibration` (`DEFAULT_NOTIFICATION_VIBRATION = false`). Two channels are created: `cn.ppps.forwarder.silent` (`IMPORTANCE_LOW`, no vibration, no sound) and `cn.ppps.forwarder.vibrate` (`IMPORTANCE_HIGH`, vibration pattern). The silent channel is selected by default for both `ForegroundService` and Cactus. In the simple-mode settings dialog opened by the gear icon (`AccessSetupDialog`), a new "Notification vibration" row toggles the setting and shows Enabled/Disabled; the existing "restart needed" message is shown because the Cactus service/channel choice is applied at next start. `setOnlyAlertOnce(true)` was added to the service notification so updates do not re-alert.
+- **Why:** Default silent behavior fixes the repeated strong vibration and the toggle is reachable from the same gear settings icon; separate channel IDs also fix already-created legacy vibration channels on existing installs.
+
+## Bilingual scope
+
+- **Decision:** All 1305 translatable string keys have Persian translations in `values-fa/strings.xml` with identical keys and placeholder sets (tested). Remaining Chinese text in code is limited to logs/comments, legacy wire templates (Feishu/Bark parsing rules), default database seed content and server component error strings, because changing them would alter server payloads/legacy behavior or is non-UI. User-visible Chinese errors in `ClientFragment`, `CronFragment`, `PgpUtils`, `OpenKeychainMailUtils`, `RuleLine`, `ActionWorker` and `UrlSchemeUtils` were moved to resources.
+- **Why:** Preserve server protocol exactly while localizing the UI.

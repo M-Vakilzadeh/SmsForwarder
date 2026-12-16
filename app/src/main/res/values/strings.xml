@@ -1404,6 +1404,12 @@
     <string name="simple_status_sent">Sent</string>
     <string name="simple_status_pending">Pending</string>
     <string name="simple_status_failed">Not sent</string>
+    <string name="simple_status_synced">Synced</string>
+    <string name="simple_status_not_synced">Not synced</string>
+    <string name="simple_check_server">Check server</string>
+    <string name="simple_checking_server">Checking server.</string>
+    <string name="simple_server_check_result">Server: %1$d synced, %2$d not synced</string>
+    <string name="simple_server_check_failed">Server check failed.</string>
     <string name="simple_duration">%1$ds</string>
     <string name="simple_ring_duration">Ring %1$ds</string>
     <string name="simple_access_ok">All required access is enabled</string>

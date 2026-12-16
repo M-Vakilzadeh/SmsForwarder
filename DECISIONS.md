@@ -54,3 +54,10 @@ Log of ambiguities/risks resolved conservatively on branch `feature/bilingual-fa
 
 - **Decision:** All 1305 translatable string keys have Persian translations in `values-fa/strings.xml` with identical keys and placeholder sets (tested). Remaining Chinese text in code is limited to logs/comments, legacy wire templates (Feishu/Bark parsing rules), default database seed content and server component error strings, because changing them would alter server payloads/legacy behavior or is non-UI. User-visible Chinese errors in `ClientFragment`, `CronFragment`, `PgpUtils`, `OpenKeychainMailUtils`, `RuleLine`, `ActionWorker` and `UrlSchemeUtils` were moved to resources.
 - **Why:** Preserve server protocol exactly while localizing the UI.
+
+## Sale call log server check (3.5.17)
+
+- **Decision:** The app now reads `sale_call_logs` through the new read-only n8n API `POST /webhook/v1/sale-call-logs` (`SaleCallLogsApi`, header `X-API-KEY`), with pagination by `next_cursor`. The simple screen has a "Check server" button; choosing a date filter, finishing a successful sync, or pressing the button fetches the selected Jalali range and marks each call as Synced / Not synced. The existing `datasender` ingest payload and `UsersCallLog` were not touched.
+- **Decision:** Because the ingest format is unchanged, matching uses the fields that both sides can derive deterministically: normalized phone number (Iran prefixes/Persian digits) + Jalali `pdate` + local `HH:mm:ss` wall-clock time, with a multiset count for identical duplicates. `ReconcileWorker` now performs the same read-only check for the last 72 hours instead of posting to the removed/non-existent `/batch` route.
+- **Decision:** The API key lives in `SettingUtils.saleCallLogsApiKey` with the server-issued default key; rotate it in n8n and override the preference if the credential changes.
+- **Why:** Gives the user an authoritative server-side answer without changing ingest behavior or database schema.

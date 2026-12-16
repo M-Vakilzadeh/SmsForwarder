@@ -117,6 +117,10 @@ const val SP_LAST_ONLINE_TIME = "last_online_time"
 const val SP_LAST_SYNC_TIME = "last_sync_time"
 const val SP_LAST_SYNC_REQUEST_TIME = "last_sync_request_time"
 
+//Read-only sale_call_logs check API (n8n webhook /webhook/v1/sale-call-logs)
+const val SP_SALE_CALL_LOGS_API_KEY = "sale_call_logs_api_key"
+const val DEFAULT_SALE_CALL_LOGS_API_KEY = "scl_8bd40569f5b25c4231e4e4df9dfad0880a527f7238493421b7e9efbe8715dd1b"
+
 //Selected UI language tag: "" = follow system, "en" = English, "fa" = Persian
 const val SP_APP_LANGUAGE_TAG = "app_language_tag"
 

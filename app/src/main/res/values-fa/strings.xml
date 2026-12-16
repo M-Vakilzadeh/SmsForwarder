@@ -1252,6 +1252,12 @@
     <string name="simple_status_sent">ارسال‌شده</string>
     <string name="simple_status_pending">در انتظار</string>
     <string name="simple_status_failed">ارسال‌نشده</string>
+    <string name="simple_status_synced">سینک‌شده</string>
+    <string name="simple_status_not_synced">سینک‌نشده</string>
+    <string name="simple_check_server">بررسی سرور</string>
+    <string name="simple_checking_server">در حال بررسی سرور…</string>
+    <string name="simple_server_check_result">سرور: %1$d سینک‌شده، %2$d سینک‌نشده</string>
+    <string name="simple_server_check_failed">بررسی سرور ناموفق بود.</string>
     <string name="simple_duration">%1$d ثانیه</string>
     <string name="simple_ring_duration">زنگ %1$d ثانیه</string>
     <string name="simple_access_ok">همه دسترسی‌های لازم فعال است</string>

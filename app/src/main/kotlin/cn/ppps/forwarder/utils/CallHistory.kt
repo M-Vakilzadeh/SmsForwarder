@@ -5,7 +5,8 @@ import cn.ppps.forwarder.entity.CallInfo
 /** Local delivery state of one call, taken from the app's own forwarding log. */
 data class LocalCallStatus(val number: String, val date: Long, val status: Int)
 
-data class SimpleCall(val info: CallInfo, val status: Int)
+/** [serverVerified] is null when the server was not checked for this range, true when found there, false when missing. */
+data class SimpleCall(val info: CallInfo, val status: Int, val serverVerified: Boolean? = null)
 
 /**
  * Merges the device call log with the local forwarding log for the simple screen.
@@ -35,16 +36,28 @@ object CallHistory {
         return if (status == NO_RECORD) FAILED else status
     }
 
-    fun merge(calls: List<CallInfo>, local: List<LocalCallStatus>, dateKey: Int? = null): List<SimpleCall> {
+    fun merge(
+        calls: List<CallInfo>,
+        local: List<LocalCallStatus>,
+        dateKey: Int? = null,
+        serverVerification: Map<String, Boolean>? = null,
+    ): List<SimpleCall> {
         val statusByCall = HashMap<String, Int>()
         for (entry in local) {
             val key = CallSyncPlanner.key(entry.number, entry.date)
             statusByCall[key] = mergeStatus(statusByCall[key] ?: NO_RECORD, entry.status)
         }
+        val occurrences = HashMap<String, Int>()
         return calls
             .asSequence()
             .filter { it.dateLong > 0L && it.type in 1..3 }
-            .map { SimpleCall(it, statusByCall[CallSyncPlanner.key(it.number, it.dateLong)] ?: NO_RECORD) }
+            .map { call ->
+                val baseKey = CallSyncPlanner.key(call.number, call.dateLong)
+                val occurrence = occurrences[baseKey] ?: 0
+                occurrences[baseKey] = occurrence + 1
+                val verified = serverVerification?.get(baseKey + "#" + occurrence)
+                SimpleCall(call, statusByCall[baseKey] ?: NO_RECORD, verified)
+            }
             .filter { dateKey == null || JalaliDate.key(it.info.dateLong) == dateKey }
             .sortedByDescending { it.info.dateLong }
             .toList()

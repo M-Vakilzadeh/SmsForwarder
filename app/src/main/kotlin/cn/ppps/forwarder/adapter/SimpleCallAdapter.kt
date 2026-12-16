@@ -50,9 +50,11 @@ class SimpleCallAdapter : RecyclerView.Adapter<SimpleCallAdapter.ViewHolder>() {
             else -> context.getString(R.string.simple_duration, call.duration)
         }
 
-        val (statusText, statusColor) = when (item.status) {
-            CallHistory.SENT -> context.getString(R.string.simple_status_sent) to Color.parseColor("#2E7D32")
-            CallHistory.PENDING -> context.getString(R.string.simple_status_pending) to Color.parseColor("#EF6C00")
+        val (statusText, statusColor) = when {
+            item.serverVerified == true -> context.getString(R.string.simple_status_synced) to Color.parseColor("#2E7D32")
+            item.serverVerified == false -> context.getString(R.string.simple_status_not_synced) to Color.parseColor("#C62828")
+            item.status == CallHistory.SENT -> context.getString(R.string.simple_status_sent) to Color.parseColor("#2E7D32")
+            item.status == CallHistory.PENDING -> context.getString(R.string.simple_status_pending) to Color.parseColor("#EF6C00")
             else -> context.getString(R.string.simple_status_failed) to Color.parseColor("#C62828")
         }
         holder.binding.tvStatus.text = statusText

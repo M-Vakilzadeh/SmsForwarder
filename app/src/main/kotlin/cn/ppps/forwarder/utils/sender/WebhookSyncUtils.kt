@@ -380,7 +380,12 @@ object WebhookSyncUtils {
      * 直接 POST 一段 JSON（通道 C/D 用）。校验规则与 [send] 一致：HTTP 200 且（配了 response 串时）包含它才算成功。
      * 复用 webhook 通道的代理/证书/超时与自定义 header。
      */
-    fun postJson(setting: WebhookSetting, url: String, jsonBody: String): WebhookResult {
+    fun postJson(
+        setting: WebhookSetting,
+        url: String,
+        jsonBody: String,
+        extraHeaders: Map<String, String> = emptyMap(),
+    ): WebhookResult {
         val client = try {
             buildClient(setting)
         } catch (e: Exception) {
@@ -390,6 +395,9 @@ object WebhookSyncUtils {
             val builder = Request.Builder().url(url)
             for ((key, value) in setting.headers.entries) {
                 if (key.equals("Content-Type", ignoreCase = true)) continue
+                builder.header(key, value)
+            }
+            for ((key, value) in extraHeaders) {
                 builder.header(key, value)
             }
             val body = RequestBody.create(MediaType.parse("application/json; charset=utf-8"), jsonBody)

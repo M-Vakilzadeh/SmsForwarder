@@ -28,10 +28,14 @@ import cn.ppps.forwarder.utils.EVENT_ONLINE_UPDATED
 import cn.ppps.forwarder.utils.EVENT_SYNC_FINISHED
 import cn.ppps.forwarder.utils.JalaliDate
 import cn.ppps.forwarder.utils.LocalCallStatus
+import cn.ppps.forwarder.utils.Log
 import cn.ppps.forwarder.utils.PhoneUtils
+import cn.ppps.forwarder.utils.SaleCallLogsApi
+import cn.ppps.forwarder.utils.SaleCallSync
 import cn.ppps.forwarder.utils.ServerInfo
 import cn.ppps.forwarder.utils.SettingUtils
 import cn.ppps.forwarder.utils.SimpleCall
+import cn.ppps.forwarder.utils.sender.WebhookSyncUtils
 import cn.ppps.forwarder.workers.SyncScheduler
 import com.jeremyliao.liveeventbus.LiveEventBus
 import com.xuexiang.xpage.annotation.Page
@@ -57,6 +61,9 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
     private var syncActive = false
     private var syncFailed = false
     private var syncJustFinished = false
+    private var serverCheck = ServerCheckState()
+    private var serverCheckToken = 0
+    private var serverCheckJob: Job? = null
     private val refreshHandler = Handler(Looper.getMainLooper())
     private val refreshRunnable = object : Runnable {
         override fun run() {
@@ -82,6 +89,7 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
         binding!!.btnAccess.setOnClickListener { showAccessDialog() }
         binding!!.layoutAccess.setOnClickListener { showAccessDialog() }
         binding!!.btnSync.setOnClickListener { syncNow() }
+        binding!!.btnCheckServer.setOnClickListener { checkServer() }
         binding!!.btnFilter.setOnClickListener { showDateFilter() }
 
         LiveEventBus.get(EVENT_ONLINE_UPDATED, Long::class.java).observe(viewLifecycleOwner) {
@@ -92,7 +100,10 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
             if (binding == null) return@observe
             syncFailed = !ok
             syncJustFinished = ok
-            if (ok) loadCalls()
+            if (ok) {
+                loadCalls()
+                checkServer()
+            }
             renderHeader()
         }
 
@@ -120,6 +131,8 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
 
     override fun onDestroyView() {
         refreshHandler.removeCallbacks(refreshRunnable)
+        serverCheckToken++
+        serverCheckJob?.cancel()
         super.onDestroyView()
     }
 
@@ -167,6 +180,7 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
         }
         binding!!.tvBaseUrl.text = getString(R.string.simple_base_url, shownUrl)
         renderSyncState()
+        renderServerCheckState()
         binding!!.tvOnlineState.text = getString(R.string.simple_last_online, relativeTime(SettingUtils.lastOnlineTime))
         binding!!.tvBatch.text = BatchSchedule.text(requireContext())
 
@@ -201,13 +215,83 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
                             CallHistory.statusOf(it.logsList.map { log -> log.forwardStatus })
                         )
                     }
-                    CallHistory.merge(calls, local)
+                    CallHistory.merge(calls, local, serverVerification = serverCheck.verification)
                 } catch (e: Exception) {
                     emptyList()
                 }
             }
             allCalls = loaded
             renderCalls(null)
+        }
+    }
+
+    private fun renderServerCheckState() {
+        val binding = binding ?: return
+        binding.btnCheckServer.isEnabled = !serverCheck.running
+        binding.tvServerCheck.text = when {
+            serverCheck.running -> getString(R.string.simple_checking_server)
+            serverCheck.failed -> getString(R.string.simple_server_check_failed)
+            serverCheck.checked -> getString(R.string.simple_server_check_result, serverCheck.synced, serverCheck.notSynced)
+            else -> ""
+        }
+    }
+
+    private fun resolveCheckRange(): DateRange {
+        val current = range
+        if (current != null) return current
+        val keys = allCalls.map { JalaliDate.key(it.info.dateLong) }
+        if (keys.isEmpty()) return DateRange.today()
+        return DateRange(keys.minOrNull()!!, keys.maxOrNull()!!)
+    }
+
+    private fun checkServer() {
+        if (binding == null || serverCheck.running) return
+        val targetRange = resolveCheckRange()
+        val token = ++serverCheckToken
+        serverCheckJob?.cancel()
+        serverCheck = ServerCheckState(running = true)
+        renderServerCheckState()
+        serverCheckJob = lifecycleScope.launch {
+            val outcome = withContext(Dispatchers.IO) {
+                try {
+                    val setting = WebhookSyncUtils.resolveWebhookSetting()
+                        ?: return@withContext SaleCallLogsApi.FetchResult.Failure("No webhook setting", false)
+                    val user = SettingUtils.extraDeviceMark.trim()
+                    if (user.isEmpty()) {
+                        return@withContext SaleCallLogsApi.FetchResult.Failure("Device name is not configured", false)
+                    }
+                    SaleCallLogsApi.fetchRange(
+                        setting,
+                        SettingUtils.saleCallLogsApiKey.trim(),
+                        user,
+                        targetRange.from,
+                        targetRange.to,
+                    )
+                } catch (e: Exception) {
+                    SaleCallLogsApi.FetchResult.Failure(e.message ?: "Server check failed", false)
+                }
+            }
+            if (token != serverCheckToken || binding == null) return@launch
+            when (outcome) {
+                is SaleCallLogsApi.FetchResult.Success -> {
+                    val calls = allCalls.map { it.info }
+                        .filter { targetRange.contains(JalaliDate.key(it.dateLong)) }
+                    val verification = SaleCallSync.reconcile(calls, outcome.rows)
+                    serverCheck = ServerCheckState(
+                        checked = true,
+                        synced = verification.values.count { it },
+                        notSynced = verification.values.count { !it },
+                        verification = verification,
+                    )
+                    renderHeader()
+                    loadCalls()
+                }
+                is SaleCallLogsApi.FetchResult.Failure -> {
+                    Log.w("SimpleFragment", "Server check failed: ${outcome.reason}")
+                    serverCheck = ServerCheckState(failed = true)
+                    renderServerCheckState()
+                }
+            }
         }
     }
 
@@ -230,7 +314,14 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
     private fun showDateFilter() {
         DateRangePickerDialog.show(requireActivity(), range) { picked ->
             range = picked
-            if (binding != null) renderCalls(null)
+            serverCheckToken++
+            serverCheckJob?.cancel()
+            serverCheck = ServerCheckState()
+            if (binding != null) {
+                renderHeader()
+                renderCalls(null)
+                checkServer()
+            }
         }
     }
 
@@ -243,6 +334,15 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
         }
         return JalaliDate.formatDateTime(millis)
     }
+
+    private data class ServerCheckState(
+        val running: Boolean = false,
+        val failed: Boolean = false,
+        val checked: Boolean = false,
+        val synced: Int = 0,
+        val notSynced: Int = 0,
+        val verification: Map<String, Boolean>? = null,
+    )
 
     private companion object {
         private const val MAX_ROWS = 500

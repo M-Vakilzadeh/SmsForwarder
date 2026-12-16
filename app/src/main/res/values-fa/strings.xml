@@ -1322,4 +1322,43 @@
     <string name="frpc_lib_not_downloaded">کتابخانه Frpc هنوز دانلود نشده است</string>
     <string name="frpc_no_action_needed">هیچ Frpcی نیازمند این عمل نیست</string>
     <string name="url_help">https://github.com/M-Vakilzadeh/SmsForwarder/blob/main/help/README.md</string>
+
+    <!-- Call reports -->
+    <string name="reports_title">گزارشات تماس</string>
+    <string name="reports_refresh">بازخوانی</string>
+    <string name="reports_permission_needed">برای نمایش گزارشات، دسترسی به تاریخچه تماس لازم است</string>
+    <string name="reports_today">امروز</string>
+    <string name="reports_this_week">این هفته</string>
+    <string name="reports_this_month">این ماه</string>
+    <string name="reports_period_day">روز</string>
+    <string name="reports_period_week">هفته</string>
+    <string name="reports_period_month">ماه</string>
+    <string name="reports_period_title">خلاصه – %1$s</string>
+    <string name="reports_total">کل تماس‌ها</string>
+    <string name="reports_duration">مدت مکالمه</string>
+    <string name="reports_contacts">مخاطبان</string>
+    <string name="reports_summary_sub">%1$d ورودی · %2$d خروجی · %3$d بی‌پاسخ</string>
+    <string name="reports_stats_types">ورودی: %1$d · خروجی: %2$d · بی‌پاسخ: %3$d</string>
+    <string name="reports_stats_insight">شلوغ‌ترین ساعت: %1$s · شلوغ‌ترین روز هفته: %2$s</string>
+    <string name="reports_duration_hms">%1$d ساعت %2$d دقیقه</string>
+    <string name="reports_duration_ms">%1$d دقیقه %2$d ثانیه</string>
+    <string name="reports_duration_s">%1$d ثانیه</string>
+    <string name="reports_call_types">نوع تماس‌ها</string>
+    <string name="reports_type_incoming">ورودی: %1$d (%2$d%%)</string>
+    <string name="reports_type_outgoing">خروجی: %1$d (%2$d%%)</string>
+    <string name="reports_type_missed">بی‌پاسخ: %1$d (%2$d%%)</string>
+    <string name="reports_contacts_title">تعداد تماس به ازای هر مخاطب</string>
+    <string name="reports_contacts_subtitle">%1$s · %2$d مخاطب</string>
+    <string name="reports_contact_calls">%1$d تماس</string>
+    <string name="reports_contact_breakdown">امروز %1$d · هفته %2$d · ماه %3$d</string>
+    <string name="reports_contacts_empty">در این بازه تماسی ثبت نشده</string>
+    <string name="reports_chart_period_day">تماس‌ها بر اساس ساعت – امروز</string>
+    <string name="reports_chart_period_week">تماس‌ها بر اساس روز هفته – این هفته</string>
+    <string name="reports_chart_period_month">تماس‌ها بر اساس روز ماه – این ماه</string>
+    <string name="reports_chart_daily_trend">تماس‌های روزانه – 14 روز اخیر</string>
+    <string name="reports_chart_weekly_trend">تماس‌های هفتگی – 8 هفته اخیر</string>
+    <string name="reports_chart_monthly_trend">تماس‌های ماهانه – 6 ماه اخیر</string>
+    <string name="reports_chart_weekday">تماس‌ها بر اساس روز هفته – 30 روز اخیر</string>
+    <string name="reports_chart_hourly">ساعات پرتماس – 30 روز اخیر</string>
+    <string name="reports_chart_empty">در این بازه تماسی نیست</string>
 </resources>

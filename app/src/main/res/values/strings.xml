@@ -1472,4 +1472,43 @@
     <string name="rule_line_invalid_check">Line %1$d: unsupported comparison word, allowed: %2$s but got: %3$s</string>
     <string name="frpc_lib_not_downloaded">Frpc library is not downloaded yet</string>
     <string name="frpc_no_action_needed">No Frpc instance needs this action</string>
+
+    <!-- Call reports -->
+    <string name="reports_title">Call reports</string>
+    <string name="reports_refresh">Refresh</string>
+    <string name="reports_permission_needed">Call log permission is required to show reports</string>
+    <string name="reports_today">Today</string>
+    <string name="reports_this_week">This week</string>
+    <string name="reports_this_month">This month</string>
+    <string name="reports_period_day">Day</string>
+    <string name="reports_period_week">Week</string>
+    <string name="reports_period_month">Month</string>
+    <string name="reports_period_title">Overview – %1$s</string>
+    <string name="reports_total">Total calls</string>
+    <string name="reports_duration">Talk time</string>
+    <string name="reports_contacts">Contacts</string>
+    <string name="reports_summary_sub">%1$d in · %2$d out · %3$d missed</string>
+    <string name="reports_stats_types">Incoming: %1$d · Outgoing: %2$d · Missed: %3$d</string>
+    <string name="reports_stats_insight">Busiest hour: %1$s · Busiest weekday: %2$s</string>
+    <string name="reports_duration_hms">%1$dh %2$dm</string>
+    <string name="reports_duration_ms">%1$dm %2$ds</string>
+    <string name="reports_duration_s">%1$ds</string>
+    <string name="reports_call_types">Call types</string>
+    <string name="reports_type_incoming">Incoming: %1$d (%2$d%%)</string>
+    <string name="reports_type_outgoing">Outgoing: %1$d (%2$d%%)</string>
+    <string name="reports_type_missed">Missed: %1$d (%2$d%%)</string>
+    <string name="reports_contacts_title">Calls per contact</string>
+    <string name="reports_contacts_subtitle">%1$s · %2$d contacts</string>
+    <string name="reports_contact_calls">%1$d calls</string>
+    <string name="reports_contact_breakdown">Today %1$d · Week %2$d · Month %3$d</string>
+    <string name="reports_contacts_empty">No calls in this period</string>
+    <string name="reports_chart_period_day">Calls by hour – today</string>
+    <string name="reports_chart_period_week">Calls by weekday – this week</string>
+    <string name="reports_chart_period_month">Calls by day – this month</string>
+    <string name="reports_chart_daily_trend">Daily calls – last 14 days</string>
+    <string name="reports_chart_weekly_trend">Weekly calls – last 8 weeks</string>
+    <string name="reports_chart_monthly_trend">Monthly calls – last 6 months</string>
+    <string name="reports_chart_weekday">Calls by weekday – last 30 days</string>
+    <string name="reports_chart_hourly">Peak hours – last 30 days</string>
+    <string name="reports_chart_empty">No calls in this range</string>
 </resources>

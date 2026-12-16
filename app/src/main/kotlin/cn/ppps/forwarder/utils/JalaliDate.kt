@@ -86,6 +86,17 @@ object JalaliDate {
         return total / 12 to total % 12 + 1
     }
 
+    /** Moves `delta` days from the given date key, rolling months and years over. */
+    fun addDays(key: Int, delta: Int): Int {
+        val (gy, gm, gd) = toGregorian(yearOf(key), monthOf(key), dayOf(key))
+        val calendar = Calendar.getInstance().apply {
+            clear()
+            set(gy, gm - 1, gd)
+            add(Calendar.DAY_OF_MONTH, delta)
+        }
+        return key(calendar.timeInMillis)
+    }
+
     /** Column of the day in a Saturday-first week: Saturday is 0 and Friday is 6. */
     fun weekdayOffset(key: Int): Int {
         val (gy, gm, gd) = toGregorian(yearOf(key), monthOf(key), dayOf(key))

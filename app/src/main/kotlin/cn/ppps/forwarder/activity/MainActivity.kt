@@ -34,6 +34,7 @@ import cn.ppps.forwarder.fragment.AppListFragment
 import cn.ppps.forwarder.fragment.ClientFragment
 import cn.ppps.forwarder.fragment.FrpcFragment
 import cn.ppps.forwarder.fragment.LogsFragment
+import cn.ppps.forwarder.fragment.ReportsFragment
 import cn.ppps.forwarder.fragment.RulesFragment
 import cn.ppps.forwarder.fragment.SendersFragment
 import cn.ppps.forwarder.fragment.ServerFragment
@@ -99,6 +100,7 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
     private val POS_RULE = DrawerMenu.RULES
     private val POS_SENDER = DrawerMenu.SENDERS
     private val POS_SETTING = DrawerMenu.SETTINGS
+    private val POS_REPORTS = 4
     private val POS_TASK = DrawerMenu.TASKS
     private val POS_SERVER = DrawerMenu.SERVER
     private val POS_CLIENT = DrawerMenu.CLIENT
@@ -353,27 +355,37 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
 
     private fun initTab() {
         mTabLayout = binding!!.tabs
-        WidgetUtils.addTabWithoutRipple(mTabLayout, getString(R.string.menu_logs), R.drawable.selector_icon_tabbar_logs)
-        WidgetUtils.addTabWithoutRipple(mTabLayout, getString(R.string.menu_rules), R.drawable.selector_icon_tabbar_rules)
-        WidgetUtils.addTabWithoutRipple(mTabLayout, getString(R.string.menu_senders), R.drawable.selector_icon_tabbar_senders)
-        WidgetUtils.addTabWithoutRipple(mTabLayout, getString(R.string.menu_settings), R.drawable.selector_icon_tabbar_settings)
-        WidgetUtils.setTabLayoutTextFont(mTabLayout)
-        if (SettingUtils.simpleMode) {
-            mTabLayout.visibility = View.GONE
-            switchPage(SimpleFragment::class.java)
+        val simple = SettingUtils.simpleMode
+        if (simple) {
+            WidgetUtils.addTabWithoutRipple(mTabLayout, getString(R.string.simple_title), R.drawable.selector_icon_tabbar_calls)
+            WidgetUtils.addTabWithoutRipple(mTabLayout, getString(R.string.reports_title), R.drawable.selector_icon_tabbar_reports)
         } else {
-            mTabLayout.visibility = View.VISIBLE
-            switchPage(LogsFragment::class.java)
+            WidgetUtils.addTabWithoutRipple(mTabLayout, getString(R.string.menu_logs), R.drawable.selector_icon_tabbar_logs)
+            WidgetUtils.addTabWithoutRipple(mTabLayout, getString(R.string.menu_rules), R.drawable.selector_icon_tabbar_rules)
+            WidgetUtils.addTabWithoutRipple(mTabLayout, getString(R.string.menu_senders), R.drawable.selector_icon_tabbar_senders)
+            WidgetUtils.addTabWithoutRipple(mTabLayout, getString(R.string.menu_settings), R.drawable.selector_icon_tabbar_settings)
+            WidgetUtils.addTabWithoutRipple(mTabLayout, getString(R.string.reports_title), R.drawable.selector_icon_tabbar_reports)
         }
+        WidgetUtils.setTabLayoutTextFont(mTabLayout)
+        mTabLayout.visibility = View.VISIBLE
+        switchPage(if (simple) SimpleFragment::class.java else LogsFragment::class.java)
         mTabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) {
                 needToAppListFragment = false
-                mAdapter.setSelected(tab.position)
+                if (simple) {
+                    when (tab.position) {
+                        0 -> switchPage(SimpleFragment::class.java)
+                        1 -> switchPage(ReportsFragment::class.java)
+                    }
+                    return
+                }
+                if (tab.position <= POS_SETTING) mAdapter.setSelected(tab.position)
                 when (tab.position) {
                     POS_LOG -> switchPage(LogsFragment::class.java)
                     POS_RULE -> switchPage(RulesFragment::class.java)
                     POS_SENDER -> switchPage(SendersFragment::class.java)
                     POS_SETTING -> switchPage(SettingsFragment::class.java)
+                    POS_REPORTS -> switchPage(ReportsFragment::class.java)
                 }
             }
 

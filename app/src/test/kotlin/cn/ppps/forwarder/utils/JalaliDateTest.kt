@@ -28,6 +28,15 @@ class JalaliDateTest {
     }
 
     @Test
+    fun addsAndSubtractsDaysAcrossMonthAndYearBoundaries() {
+        assertEquals(14050701, JalaliDate.addDays(14050631, 1))
+        assertEquals(14050930, JalaliDate.addDays(14051001, -1))
+        assertEquals(14060101, JalaliDate.addDays(14051229, 1))
+        assertEquals(14051229, JalaliDate.addDays(14060101, -1))
+        assertEquals(14050921, JalaliDate.addDays(14050923, -2))
+    }
+
+    @Test
     fun formatsMillisInTheDeviceTimeZone() {
         val calendar = Calendar.getInstance().apply {
             set(2026, Calendar.DECEMBER, 14, 14, 5, 0)

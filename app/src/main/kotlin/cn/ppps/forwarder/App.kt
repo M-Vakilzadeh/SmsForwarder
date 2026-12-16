@@ -167,8 +167,11 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
 
     override fun onCreate() {
         super.onCreate()
+        context = applicationContext
+        //The Cactus keep-alive service runs in its own process; only initialize the app in the main process
+        if (!isMainProcess()) return
 
-        // 设置全局异常捕获
+        // Set up the global uncaught exception handler
         val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             throwable.printStackTrace()
@@ -364,20 +367,20 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
     }
 
     /**
-     * 初始化基础库
+     * Initializes base libraries
      */
     private fun initLibs() {
         Core.init(this)
         // 配置文件初始化
         SharedPreference.init(applicationContext)
+        // X library init must run before SettingUtils, whose defaults read resources via XUtil
+        XBasicLibInit.init(this)
         //Simple mode is the default; every update puts the device back on simple mode
         if (SimpleMode.shouldResetOnUpdate(SettingUtils.lastVersionCode, BuildConfig.VERSION_CODE)) {
             SettingUtils.simpleMode = SimpleMode.DEFAULT
         }
         SettingUtils.lastVersionCode = BuildConfig.VERSION_CODE
-        // X系列基础库初始化
-        XBasicLibInit.init(this)
-        // 初始化日志打印
+        // Initialize logging
         isDebug = SettingUtils.enableDebugMode
         Log.init(applicationContext)
         // 转发历史工具类初始化
@@ -393,6 +396,19 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
         ForegroundNotificationChannel.ensure(this)
         //No app-lock password in this build
         AppLockUtils.clear()
+    }
+
+    private fun isMainProcess(): Boolean {
+        val name = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            getProcessName()
+        } else {
+            try {
+                File("/proc/self/cmdline").readText().trimEnd('\u0000')
+            } catch (e: Exception) {
+                packageName
+            }
+        }
+        return name == packageName
     }
 
     override fun onConfigurationChanged(newConfig: AndroidConfiguration) {

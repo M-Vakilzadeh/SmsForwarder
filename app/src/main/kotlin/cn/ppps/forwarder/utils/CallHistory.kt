@@ -41,6 +41,7 @@ object CallHistory {
         local: List<LocalCallStatus>,
         dateKey: Int? = null,
         serverVerification: Map<String, Boolean>? = null,
+        completeMonths: Set<Int>? = null,
     ): List<SimpleCall> {
         val statusByCall = HashMap<String, Int>()
         for (entry in local) {
@@ -55,7 +56,9 @@ object CallHistory {
                 val baseKey = CallSyncPlanner.key(call.number, call.dateLong)
                 val occurrence = occurrences[baseKey] ?: 0
                 occurrences[baseKey] = occurrence + 1
+                val month = SaleCallSync.monthOf(JalaliDate.key(call.dateLong))
                 val verified = serverVerification?.get(baseKey + "#" + occurrence)
+                    ?: if (completeMonths?.contains(month) == true) true else null
                 SimpleCall(call, statusByCall[baseKey] ?: NO_RECORD, verified)
             }
             .filter { dateKey == null || JalaliDate.key(it.info.dateLong) == dateKey }

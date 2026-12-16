@@ -1410,6 +1410,14 @@
     <string name="simple_checking_server">Checking server.</string>
     <string name="simple_server_check_result">Server: %1$d synced, %2$d not synced</string>
     <string name="simple_server_check_failed">Server check failed.</string>
+    <string name="simple_month_complete">%1$s synced</string>
+    <string name="simple_month_incomplete">%1$s: %2$d missing</string>
+    <string name="simple_month_failed">%1$s: failed</string>
+    <string name="simple_month_checking">%1$s checking</string>
+    <string name="simple_sync_checking_month">Checking month %1$s (%2$d of %3$d)</string>
+    <string name="simple_sync_batch_progress">Sending batch %1$d of %2$d (%3$d calls) — %4$d of %5$d sent</string>
+    <string name="simple_sync_done">Sync complete: %1$d call(s) sent to server</string>
+    <string name="simple_sync_nothing_missing">All phone calls are already synced</string>
     <string name="simple_duration">%1$ds</string>
     <string name="simple_ring_duration">Ring %1$ds</string>
     <string name="simple_access_ok">All required access is enabled</string>

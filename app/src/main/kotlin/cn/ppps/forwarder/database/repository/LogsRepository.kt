@@ -21,6 +21,10 @@ class LogsRepository(private val logsDao: LogsDao) {
     @WorkerThread
     fun updateResponse(id: Long, response: String): Int = logsDao.updateResponse(id, response)
 
+    @WorkerThread
+    fun markCallLogsSent(from: String, date: Long, response: String): Int =
+        logsDao.markCallLogsSent(from, date, response)
+
     fun getOne(id: Long) = logsDao.getOne(id)
 
     fun getIdsByTimeAndStatus(hours: Int, statusList: List<Int>): List<Logs> {

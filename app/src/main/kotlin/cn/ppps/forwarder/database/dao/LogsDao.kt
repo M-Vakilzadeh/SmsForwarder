@@ -55,6 +55,13 @@ interface LogsDao {
     )
     fun updateResponse(id: Long, response: String): Int
 
+    @Query(
+        "UPDATE Logs SET forward_status=2, forward_response=:response" +
+                " WHERE msg_id IN (SELECT id FROM Msg WHERE type='call' AND `from`=:from AND call_date_long=:date)" +
+                " AND forward_status IN (0, 1)"
+    )
+    fun markCallLogsSent(from: String, date: Long, response: String): Int
+
     @Query("SELECT * FROM Logs where id=:id")
     fun get(id: Long): Single<Logs>
 

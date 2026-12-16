@@ -40,7 +40,7 @@ class SweepWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             //最近 7 天内、状态为 0/1 的日志
             val pending = Core.logs.getIdsByTimeAndStatus(WINDOW_HOURS, listOf(0, 1))
                 //只补投「落库已超过 2 分钟」的，避开正在飞行的实时投递
-                .filter { it.time.time <= settleBefore }
+                .filter { it.type != "call" && it.time.time <= settleBefore }
             Log.i(TAG, "Sweep：待补投 ${pending.size} 条")
             for (log in pending) {
                 try {

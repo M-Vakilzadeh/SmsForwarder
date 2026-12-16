@@ -162,4 +162,113 @@ class SaleCallSyncTest {
         val next = SaleCallLogsApi.buildRequestBody("علی", 14050920, 14050926, "14050924|14:57:38|96089")
         assertTrue(next.contains("\"cursor\":\"14050924|14:57:38|96089\""))
     }
+
+    @Test
+    fun monthHelpers_groupAndLabelJalaliMonths() {
+        assertEquals(140509, SaleCallSync.monthOf(14050924))
+        assertEquals("1405/09", SaleCallSync.monthLabel(140509))
+        assertEquals(14050901 to 14050931, SaleCallSync.monthRange(140509))
+    }
+
+    @Test
+    fun toBatchRow_mapsCallTypesAndDurationsLikeTheIngestWorkflow() {
+        val millis = millisAt(2026, 12, 16, 9, 5, 7)
+        val incoming = SaleCallSync.toBatchRow(call("+989120000001", millis, type = 1, duration = 42).copy(name = "Ali"))
+        assertEquals("09120000001", incoming.number)
+        assertEquals("تماس ورودی پایان‌یافته", incoming.callType)
+        assertEquals("Ali", incoming.contactName)
+        assertEquals(42, incoming.duration)
+        assertEquals(0, incoming.ringWait)
+        assertEquals("09:05:07", incoming.time)
+
+        val missed = SaleCallSync.toBatchRow(call("09120000002", millis, type = 3, duration = 12))
+        assertEquals("از دست‌ رفته", missed.callType)
+        assertEquals(0, missed.duration)
+        assertEquals(12, missed.ringWait)
+
+        val outgoingNoAnswer = SaleCallSync.toBatchRow(call("09120000003", millis, type = 2, duration = 0))
+        assertEquals("خروجی - بی‌پاسخ", outgoingNoAnswer.callType)
+
+        val incomingNoAnswer = SaleCallSync.toBatchRow(call("09120000004", millis, type = 1, duration = 0))
+        assertEquals("In Ended - Missed", incomingNoAnswer.callType)
+    }
+
+    @Test
+    fun findMissingCalls_returnsLocalCallsNotPresentOnServer() {
+        val millisOne = millisAt(2026, 12, 16, 9, 5, 7)
+        val millisTwo = millisAt(2026, 12, 16, 10, 6, 8)
+        val present = call("09120000001", millisOne)
+        val missing = call("09120000002", millisTwo)
+        val rows = listOf(
+            SaleCallLogRow(
+                number = "09120000001",
+                pdate = JalaliDate.key(millisOne),
+                time = "09:05:07",
+            )
+        )
+
+        val result = SaleCallSync.findMissingCalls(listOf(present, missing), rows)
+
+        assertEquals(listOf("09120000002"), result.map { it.number })
+    }
+
+    @Test
+    fun monthSignature_isStableAndChangesWhenCallsChange() {
+        val millis = millisAt(2026, 12, 16, 9, 5, 7)
+        val first = call("09120000001", millis)
+        val second = call("09120000002", millis + 1000)
+
+        assertEquals(SaleCallSync.monthSignature(listOf(first, second)), SaleCallSync.monthSignature(listOf(second, first)))
+        assertFalse(SaleCallSync.monthSignature(listOf(first)) == SaleCallSync.monthSignature(listOf(first, second)))
+    }
+
+    @Test
+    fun monthStore_roundTripAndNeedsCheck() {
+        val millis = millisAt(2026, 12, 16, 9, 5, 7)
+        val calls = listOf(call("09120000001", millis))
+        val signature = SaleCallSync.monthSignature(calls)
+        val records = mapOf(
+            140509 to MonthSyncRecord(
+                month = 140509,
+                localCount = 1,
+                missingCount = 0,
+                status = SaleCallMonths.STATUS_COMPLETE,
+                signature = signature,
+                checkedAt = 123L,
+            )
+        )
+
+        val parsed = SaleCallMonths.parse(SaleCallMonths.encode(records))
+        assertEquals(records, parsed)
+        assertFalse(SaleCallMonths.needsCheck(parsed[140509], signature))
+        assertTrue(SaleCallMonths.needsCheck(parsed[140509], "different"))
+        assertTrue(SaleCallMonths.needsCheck(parsed[140510], signature))
+        assertEquals(setOf(140509), SaleCallMonths.verifiedMonths(calls, parsed))
+    }
+
+    @Test
+    fun batchApi_buildsRequestAndParsesResponse() {
+        assertEquals(
+            "https://n8n.example.ir/webhook/v1/sale-call-logs/batch",
+            SaleCallLogsApi.batchEndpointUrl("https://n8n.example.ir/webhook/datasender"),
+        )
+        val row = SaleCallBatchRow(
+            number = "09120000001",
+            callType = "از دست‌ رفته",
+            contactName = "Ali",
+            pdate = 14050924,
+            time = "09:05:07",
+            duration = 0,
+            ringWait = 12,
+        )
+        val body = SaleCallLogsApi.buildBatchRequestBody("علی", listOf(row))
+        assertTrue(body.contains("\"user\":\"علی\""))
+        assertTrue(body.contains("\"call_type\":\"از دست‌ رفته\""))
+        assertTrue(body.contains("\"ring_wait\":12"))
+
+        val parsed = SaleCallLogsApi.parseBatchResponse("""{"ok":true,"received":2,"inserted":1,"skipped_existing":1}""")
+        assertEquals(2, parsed.received)
+        assertEquals(1, parsed.inserted)
+        assertEquals(1, parsed.skippedExisting)
+    }
 }

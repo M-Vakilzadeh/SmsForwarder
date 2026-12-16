@@ -16,6 +16,7 @@ object SaleCallLogsApi {
 
     const val API_KEY_HEADER = "X-API-KEY"
     const val ENDPOINT_PATH = "/webhook/v1/sale-call-logs"
+    const val BATCH_ENDPOINT_PATH = "/webhook/v1/sale-call-logs/batch"
     const val DEFAULT_PAGE_SIZE = 500
     private const val MAX_PAGES = 40
 
@@ -25,9 +26,20 @@ object SaleCallLogsApi {
         val nextCursor: String?,
     )
 
+    data class BatchOutcome(
+        val received: Int,
+        val inserted: Int,
+        val skippedExisting: Int,
+    )
+
     sealed class FetchResult {
         data class Success(val rows: List<SaleCallLogRow>) : FetchResult()
         data class Failure(val reason: String, val retryable: Boolean) : FetchResult()
+    }
+
+    sealed class BatchResult {
+        data class Success(val outcome: BatchOutcome) : BatchResult()
+        data class Failure(val reason: String, val retryable: Boolean) : BatchResult()
     }
 
     private data class ApiPage(
@@ -38,10 +50,24 @@ object SaleCallLogsApi {
         @SerializedName("next_cursor") val nextCursor: String? = null,
     )
 
+    private data class ApiBatchResponse(
+        @SerializedName("ok") val ok: Boolean = false,
+        @SerializedName("error") val error: String? = null,
+        @SerializedName("received") val received: Int = 0,
+        @SerializedName("inserted") val inserted: Int = 0,
+        @SerializedName("skipped_existing") val skippedExisting: Int = 0,
+    )
+
     fun endpointUrl(webServer: String): String {
         val base = ServerInfo.baseUrl("", webServer.trim())
         if (base.isBlank()) return ""
         return base + ENDPOINT_PATH
+    }
+
+    fun batchEndpointUrl(webServer: String): String {
+        val base = ServerInfo.baseUrl("", webServer.trim())
+        if (base.isBlank()) return ""
+        return base + BATCH_ENDPOINT_PATH
     }
 
     fun buildRequestBody(
@@ -72,6 +98,52 @@ object SaleCallLogsApi {
             hasMore = page.hasMore,
             nextCursor = page.nextCursor?.takeIf { it.isNotBlank() },
         )
+    }
+
+    fun buildBatchRequestBody(user: String, rows: List<SaleCallBatchRow>): String =
+        Gson().toJson(SaleCallBatchRequest(user = user, calls = rows))
+
+    fun parseBatchResponse(body: String): BatchOutcome {
+        val response = try {
+            Gson().fromJson(body, ApiBatchResponse::class.java)
+        } catch (e: Exception) {
+            throw IllegalArgumentException("Invalid server response", e)
+        } ?: throw IllegalArgumentException("Invalid server response")
+        if (!response.ok) throw IllegalArgumentException(response.error ?: "Server returned an error")
+        return BatchOutcome(
+            received = response.received,
+            inserted = response.inserted,
+            skippedExisting = response.skippedExisting,
+        )
+    }
+
+    fun postBatch(
+        setting: WebhookSetting,
+        apiKey: String,
+        user: String,
+        rows: List<SaleCallBatchRow>,
+    ): BatchResult {
+        val url = batchEndpointUrl(setting.webServer)
+        if (url.isBlank()) return BatchResult.Failure("Server is not configured", false)
+        if (user.isBlank()) return BatchResult.Failure("Device name is not configured", false)
+        if (apiKey.isBlank()) return BatchResult.Failure("API key is not configured", false)
+        if (rows.isEmpty()) return BatchResult.Failure("Empty batch", false)
+        if (rows.size > SaleCallSync.BATCH_SIZE) {
+            return BatchResult.Failure("Batch is larger than ${SaleCallSync.BATCH_SIZE}", false)
+        }
+        val body = buildBatchRequestBody(user, rows)
+        val responseBody = when (val result = WebhookSyncUtils.postJson(
+            setting, url, body, mapOf(API_KEY_HEADER to apiKey)
+        )) {
+            is WebhookResult.Success -> result.body
+            is WebhookResult.PermanentFailure -> return BatchResult.Failure(result.reason, false)
+            is WebhookResult.RetryableFailure -> return BatchResult.Failure(result.reason, true)
+        }
+        return try {
+            BatchResult.Success(parseBatchResponse(responseBody))
+        } catch (e: Exception) {
+            BatchResult.Failure(e.message ?: "Invalid server response", false)
+        }
     }
 
     fun fetchRange(

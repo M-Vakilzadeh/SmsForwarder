@@ -134,6 +134,10 @@ class SettingUtils private constructor() {
         //API key for the read-only sale_call_logs query endpoint
         var saleCallLogsApiKey: String by SharedPreference(SP_SALE_CALL_LOGS_API_KEY, DEFAULT_SALE_CALL_LOGS_API_KEY)
 
+        //Persisted per-month sync status for the full call-log batch sync
+        var callSyncMonthStatus: String by SharedPreference(SP_CALL_SYNC_MONTH_STATUS, "")
+        var callSyncLastCheckTime: Long by SharedPreference(SP_CALL_SYNC_LAST_CHECK_TIME, 0L)
+
         //UI language selection: "" = follow system, "en" = English, "fa" = Persian
         var appLanguageTag: String by SharedPreference(SP_APP_LANGUAGE_TAG, "")
 

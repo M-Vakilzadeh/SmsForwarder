@@ -1,11 +1,15 @@
 package cn.ppps.forwarder.fragment
 
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.core.text.BidiFormatter
 import androidx.core.text.TextDirectionHeuristicsCompat
 import androidx.lifecycle.lifecycleScope
@@ -24,6 +28,7 @@ import cn.ppps.forwarder.utils.BatchSchedule
 import cn.ppps.forwarder.utils.CallHistory
 import cn.ppps.forwarder.utils.DateRange
 import cn.ppps.forwarder.utils.DateRangePickerDialog
+import cn.ppps.forwarder.utils.EVENT_CALL_SYNC_PROGRESS
 import cn.ppps.forwarder.utils.EVENT_ONLINE_UPDATED
 import cn.ppps.forwarder.utils.EVENT_SYNC_FINISHED
 import cn.ppps.forwarder.utils.JalaliDate
@@ -31,7 +36,9 @@ import cn.ppps.forwarder.utils.LocalCallStatus
 import cn.ppps.forwarder.utils.Log
 import cn.ppps.forwarder.utils.PhoneUtils
 import cn.ppps.forwarder.utils.SaleCallLogsApi
+import cn.ppps.forwarder.utils.SaleCallMonths
 import cn.ppps.forwarder.utils.SaleCallSync
+import cn.ppps.forwarder.utils.SaleCallSyncProgressStore
 import cn.ppps.forwarder.utils.ServerInfo
 import cn.ppps.forwarder.utils.SettingUtils
 import cn.ppps.forwarder.utils.SimpleCall
@@ -96,15 +103,19 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
             renderHeader()
         }
 
+        LiveEventBus.get(EVENT_CALL_SYNC_PROGRESS, Long::class.java).observe(viewLifecycleOwner) {
+            if (binding == null) return@observe
+            renderSyncProgress()
+            renderMonths()
+        }
+
         LiveEventBus.get(EVENT_SYNC_FINISHED, Boolean::class.java).observe(viewLifecycleOwner) { ok ->
             if (binding == null) return@observe
             syncFailed = !ok
             syncJustFinished = ok
-            if (ok) {
-                loadCalls()
-                checkServer()
-            }
+            if (ok) loadCalls()
             renderHeader()
+            renderMonths()
         }
 
         //Standard button state: disabled with a spinner while the worker is queued/running
@@ -118,6 +129,7 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
         super.onResume()
         if (binding == null) return
         renderHeader()
+        renderMonths()
         loadCalls()
         //Delivery state changes in background workers; keep the list status fresh while visible
         refreshHandler.removeCallbacks(refreshRunnable)
@@ -181,6 +193,7 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
         binding!!.tvBaseUrl.text = getString(R.string.simple_base_url, shownUrl)
         renderSyncState()
         renderServerCheckState()
+        renderSyncProgress()
         binding!!.tvOnlineState.text = getString(R.string.simple_last_online, relativeTime(SettingUtils.lastOnlineTime))
         binding!!.tvBatch.text = BatchSchedule.text(requireContext())
 
@@ -215,7 +228,16 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
                             CallHistory.statusOf(it.logsList.map { log -> log.forwardStatus })
                         )
                     }
-                    CallHistory.merge(calls, local, serverVerification = serverCheck.verification)
+                    val completeMonths = SaleCallMonths.verifiedMonths(
+                        calls,
+                        SaleCallMonths.parse(SettingUtils.callSyncMonthStatus),
+                    )
+                    CallHistory.merge(
+                        calls,
+                        local,
+                        serverVerification = serverCheck.verification,
+                        completeMonths = completeMonths,
+                    )
                 } catch (e: Exception) {
                     emptyList()
                 }
@@ -235,6 +257,98 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
             else -> ""
         }
     }
+
+    private fun renderSyncProgress() {
+        val binding = binding ?: return
+        val progress = SaleCallSyncProgressStore.progress
+        binding.tvSyncProgress.text = when (progress.phase) {
+            SaleCallSync.PHASE_CHECKING -> getString(
+                R.string.simple_sync_checking_month,
+                SaleCallSync.monthLabel(progress.currentMonth),
+                progress.monthIndex,
+                progress.monthsTotal,
+            )
+            SaleCallSync.PHASE_SENDING -> getString(
+                R.string.simple_sync_batch_progress,
+                progress.batchIndex,
+                progress.batchTotal,
+                progress.batchSize,
+                progress.sentCalls,
+                progress.totalMissing,
+            )
+            SaleCallSync.PHASE_DONE -> if (progress.totalMissing > 0) {
+                getString(R.string.simple_sync_done, progress.sentCalls)
+            } else {
+                getString(R.string.simple_sync_nothing_missing)
+            }
+            SaleCallSync.PHASE_FAILED -> getString(R.string.simple_sync_failed)
+            else -> ""
+        }
+    }
+
+    private fun renderMonths() {
+        val binding = binding ?: return
+        val records = SaleCallMonths.parse(SettingUtils.callSyncMonthStatus)
+        val progress = SaleCallSyncProgressStore.progress
+        val activeMonth = if (progress.phase == SaleCallSync.PHASE_CHECKING) progress.currentMonth else 0
+        val sorted = records.values.sortedByDescending { it.month }
+        binding.layoutMonths.removeAllViews()
+        binding.scrollMonths.visibility = if (sorted.isEmpty() && activeMonth == 0) View.GONE else View.VISIBLE
+        var activeAdded = false
+        for (record in sorted) {
+            val label = SaleCallSync.monthLabel(record.month)
+            val (text, bg, fg) = when {
+                record.month == activeMonth -> Triple(
+                    getString(R.string.simple_month_checking, label), MONTH_CHECK_BG, MONTH_CHECK_FG
+                )
+                record.status == SaleCallMonths.STATUS_COMPLETE -> Triple(
+                    getString(R.string.simple_month_complete, label), MONTH_OK_BG, MONTH_OK_FG
+                )
+                record.status == SaleCallMonths.STATUS_FAILED -> Triple(
+                    getString(R.string.simple_month_failed, label), MONTH_FAIL_BG, MONTH_FAIL_FG
+                )
+                else -> Triple(
+                    getString(R.string.simple_month_incomplete, label, record.missingCount), MONTH_WARN_BG, MONTH_WARN_FG
+                )
+            }
+            if (record.month == activeMonth) activeAdded = true
+            binding.layoutMonths.addView(monthChip(text, bg, fg))
+        }
+        if (activeMonth != 0 && !activeAdded) {
+            binding.layoutMonths.addView(
+                monthChip(
+                    getString(R.string.simple_month_checking, SaleCallSync.monthLabel(activeMonth)),
+                    MONTH_CHECK_BG,
+                    MONTH_CHECK_FG,
+                )
+            )
+        }
+    }
+
+    private fun monthChip(text: String, background: Int, foreground: Int): TextView {
+        val context = requireContext()
+        val chip = TextView(context)
+        chip.text = text
+        chip.setTextColor(foreground)
+        chip.textSize = 11f
+        chip.setPadding(dp(8), dp(4), dp(8), dp(4))
+        val drawable = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(8).toFloat()
+            setColor(background)
+        }
+        chip.background = drawable
+        val params = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        )
+        params.marginEnd = dp(6)
+        chip.layoutParams = params
+        return chip
+    }
+
+    private fun dp(value: Int): Int =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
 
     private fun resolveCheckRange(): DateRange {
         val current = range
@@ -347,5 +461,13 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
     private companion object {
         private const val MAX_ROWS = 500
         private const val REFRESH_INTERVAL_MS = 10_000L
+        private const val MONTH_OK_BG = 0xFFE8F5E9.toInt()
+        private const val MONTH_OK_FG = 0xFF2E7D32.toInt()
+        private const val MONTH_WARN_BG = 0xFFFFF3E0.toInt()
+        private const val MONTH_WARN_FG = 0xFFE65100.toInt()
+        private const val MONTH_FAIL_BG = 0xFFFFEBEE.toInt()
+        private const val MONTH_FAIL_FG = 0xFFC62828.toInt()
+        private const val MONTH_CHECK_BG = 0xFFE3F2FD.toInt()
+        private const val MONTH_CHECK_FG = 0xFF1565C0.toInt()
     }
 }

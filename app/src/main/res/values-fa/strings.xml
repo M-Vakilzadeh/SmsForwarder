@@ -1258,6 +1258,14 @@
     <string name="simple_checking_server">در حال بررسی سرور…</string>
     <string name="simple_server_check_result">سرور: %1$d سینک‌شده، %2$d سینک‌نشده</string>
     <string name="simple_server_check_failed">بررسی سرور ناموفق بود.</string>
+    <string name="simple_month_complete">%1$s کامل</string>
+    <string name="simple_month_incomplete">%1$s: %2$d ناقص</string>
+    <string name="simple_month_failed">%1$s ناموفق</string>
+    <string name="simple_month_checking">%1$s در حال بررسی</string>
+    <string name="simple_sync_checking_month">بررسی ماه %1$s (%2$d از %3$d)</string>
+    <string name="simple_sync_batch_progress">ارسال دسته %1$d از %2$d (%3$d تماس) — %4$d از %5$d ارسال شد</string>
+    <string name="simple_sync_done">همگام‌سازی کامل شد: %1$d تماس به سرور ارسال شد</string>
+    <string name="simple_sync_nothing_missing">همه تماس‌های گوشی از قبل سینک هستند</string>
     <string name="simple_duration">%1$d ثانیه</string>
     <string name="simple_ring_duration">زنگ %1$d ثانیه</string>
     <string name="simple_access_ok">همه دسترسی‌های لازم فعال است</string>

@@ -13,4 +13,11 @@ object SyncThrottle {
         if (now < lastRequestAt) return true
         return now - lastRequestAt >= minIntervalMs
     }
+
+    /** Whole seconds left before another request is allowed; 0 when a request can be sent now. */
+    fun remainingSeconds(lastRequestAt: Long, now: Long, minIntervalMs: Long = MIN_INTERVAL_MS): Long {
+        if (shouldRequest(lastRequestAt, now, minIntervalMs)) return 0L
+        val remainingMs = minIntervalMs - (now - lastRequestAt)
+        return (remainingMs + 999L) / 1000L
+    }
 }

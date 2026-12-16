@@ -1373,6 +1373,7 @@
     <string name="simple_syncing">Syncing…</string>
     <string name="simple_synced_just_now">Synced just now</string>
     <string name="simple_sync_failed">Sync failed. Check the connection and server.</string>
+    <string name="simple_sync_wait_seconds">A sync request was sent recently. Please wait %1$d seconds.</string>
     <string name="simple_last_sync">Last sync: %1$s</string>
     <string name="simple_last_online">Last online: %1$s</string>
     <string name="simple_never">Never</string>

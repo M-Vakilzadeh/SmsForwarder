@@ -42,6 +42,8 @@ import cn.ppps.forwarder.utils.SaleCallSyncProgressStore
 import cn.ppps.forwarder.utils.ServerInfo
 import cn.ppps.forwarder.utils.SettingUtils
 import cn.ppps.forwarder.utils.SimpleCall
+import cn.ppps.forwarder.utils.SyncThrottle
+import cn.ppps.forwarder.utils.XToastUtils
 import cn.ppps.forwarder.utils.sender.WebhookSyncUtils
 import cn.ppps.forwarder.workers.SyncScheduler
 import com.jeremyliao.liveeventbus.LiveEventBus
@@ -158,20 +160,35 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
     }
 
     private fun syncNow() {
-        if (binding == null || syncActive) return
-        //Throttled inside SyncScheduler: extra taps within the cooldown are ignored, so one click = one sync
-        if (!SyncScheduler.request(App.context)) return
+        if (binding == null) return
+        if (syncActive) {
+            showSyncWaitMessage()
+            return
+        }
+        //Throttled inside SyncScheduler: extra taps within the cooldown never start a second sync
+        if (!SyncScheduler.request(App.context)) {
+            showSyncWaitMessage()
+            return
+        }
         syncActive = true
         syncFailed = false
         syncJustFinished = false
-        binding!!.btnSync.isEnabled = false
         binding!!.progressSync.visibility = View.VISIBLE
         binding!!.tvSyncState.text = getString(R.string.simple_syncing)
     }
 
+    private fun showSyncWaitMessage() {
+        val seconds = SyncThrottle.remainingSeconds(SettingUtils.lastSyncRequestTime, System.currentTimeMillis())
+        val message = if (seconds > 0L) {
+            getString(R.string.simple_sync_wait_seconds, seconds)
+        } else {
+            getString(R.string.simple_syncing)
+        }
+        XToastUtils.toast(message)
+    }
+
     private fun renderSyncState() {
         val binding = binding ?: return
-        binding.btnSync.isEnabled = !syncActive
         binding.progressSync.visibility = if (syncActive) View.VISIBLE else View.GONE
         binding.tvSyncState.text = when {
             syncActive -> getString(R.string.simple_syncing)

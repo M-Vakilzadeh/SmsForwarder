@@ -35,8 +35,11 @@ object SaleCallMonths {
     fun encode(records: Map<Int, MonthSyncRecord>): String =
         Gson().toJson(State(records.values.sortedByDescending { it.month }))
 
-    fun needsCheck(record: MonthSyncRecord?, signature: String): Boolean =
-        record == null || record.status != STATUS_COMPLETE || record.signature != signature
+    /**
+     * Rows can be deleted on the server after a complete check, so a cached local signature is
+     * never enough proof: every sync must query the server for each month again.
+     */
+    fun needsCheck(record: MonthSyncRecord?, signature: String): Boolean = true
 
     /**
      * Months whose stored COMPLETE record still matches the current local calls in that month.

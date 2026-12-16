@@ -240,7 +240,8 @@ class SaleCallSyncTest {
 
         val parsed = SaleCallMonths.parse(SaleCallMonths.encode(records))
         assertEquals(records, parsed)
-        assertFalse(SaleCallMonths.needsCheck(parsed[140509], signature))
+        //A cached complete month must still be verified: server rows can be deleted later
+        assertTrue(SaleCallMonths.needsCheck(parsed[140509], signature))
         assertTrue(SaleCallMonths.needsCheck(parsed[140509], "different"))
         assertTrue(SaleCallMonths.needsCheck(parsed[140510], signature))
         assertEquals(setOf(140509), SaleCallMonths.verifiedMonths(calls, parsed))

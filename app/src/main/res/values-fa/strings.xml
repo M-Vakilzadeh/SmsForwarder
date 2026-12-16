@@ -1221,6 +1221,7 @@
     <string name="simple_syncing">در حال همگام‌سازی…</string>
     <string name="simple_synced_just_now">هم‌اکنون همگام شد</string>
     <string name="simple_sync_failed">همگام‌سازی ناموفق بود. اتصال و سرور را بررسی کنید.</string>
+    <string name="simple_sync_wait_seconds">درخواست به تازگی ارسال شده است. لطفاً %1$d ثانیه دیگر صبر کنید.</string>
     <string name="simple_last_sync">آخرین همگام‌سازی: %1$s</string>
     <string name="simple_last_online">آخرین آنلاین: %1$s</string>
     <string name="simple_never">هرگز</string>

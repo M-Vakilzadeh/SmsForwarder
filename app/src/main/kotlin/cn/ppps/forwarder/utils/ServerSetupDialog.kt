@@ -27,8 +27,8 @@ object ServerSetupDialog {
             .negativeText(R.string.cancel)
             .autoDismiss(false)
             .onPositive { dialog: MaterialDialog?, _: DialogAction? ->
-                val name = binding.etDeviceName.text.toString().trim()
-                if (name.isEmpty()) {
+                val name = ServerSetup.validName(binding.etDeviceName.text.toString())
+                if (name == null) {
                     XToastUtils.error(R.string.server_setup_empty_name)
                     return@onPositive
                 }

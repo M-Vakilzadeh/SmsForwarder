@@ -78,7 +78,8 @@
 <a id="fa-server"></a>
 ## تنظیم سرور و نام دستگاه
 
-- در پنجره **Required access** روی ردیف **Server & device** (یا **Edit**) بزنید.
+- برای تغییر سریع نام دستگاه، در صفحه اصلی کنار نام دستگاه روی آیکون مداد (تغییر نام دستگاه) بزنید؛ پنجره نام دستگاه باز می‌شود و فقط نام را عوض می‌کند.
+- برای تغییر سرور یا هر دو مورد، در پنجره **Required access** روی ردیف **Server & device** (یا **Edit**) بزنید.
 - پنجره **Server & device** دو فیلد دارد:
   - **Device name:** نام دستگاه (حداکثر ۴۰ کاراکتر، نباید خالی باشد).
   - **Base URL:** آدرس پایه سرور (مثلاً `https://example.com`).
@@ -93,7 +94,7 @@
 
 1. **نوار بالا:** دکمه منو (سه خط، سمت چپ) — عنوان **Calls** — آیکون چرخ‌دنده (سمت راست) برای باز کردن پنجره دسترسی‌ها و تنظیم سرور.
 2. **کادر اطلاعات دستگاه (پس‌زمینه آبی روشن):**
-   - نام دستگاه
+   - نام دستگاه همراه آیکون مداد برای تغییر نام دستگاه
    - آدرس سرور (`Server: ...` یا `Not configured` اگر تنظیم نشده باشد)
    - **Last sync:** آخرین همگام‌سازی موفق (نمایش «Just now»، «N min ago» یا تاریخ و ساعت شمسی)
    - **Last online:** آخرین گزارش آنلاین بودن دستگاه به سرور
@@ -184,7 +185,8 @@
   - Not sent یعنی تلاش ارسال ناموفق بوده؛ اتصال و تنظیمات سرور/Webhook را بررسی کنید.
 - **پیام Sync failed:** اتصال اینترنت، درستی آدرس سرور در **Server & device** و در دسترس بودن سرور را بررسی کنید.
 - **پیام Invalid URL:** آدرس را با `https://` یا `http://` و نام دامنه معتبر وارد کنید؛ فاصله و کوتیشن نداشته باشد.
-- **نام دستگاه اشتباه است یا سرور عوض شده:** از چرخ‌دنده صفحه اصلی، ردیف **Server & device** را باز کنید و مقدار جدید را ذخیره کنید.
+- **نام دستگاه اشتباه است:** کنار نام دستگاه در صفحه اصلی آیکون مداد را بزنید و نام جدید را ذخیره کنید.
+- **سرور عوض شده:** از چرخ‌دنده صفحه اصلی، ردیف **Server & device** را باز کنید و مقدار جدید را ذخیره کنید.
 - **برنامه در پس‌زمینه متوقف می‌شود:** بهینه‌سازی باتری را خاموش کنید، اجرای خودکار (Autostart) را فعال کنید و مطمئن شوید Cactus keep-alive روشن است.
 - **برنامه به حالت حرفه‌ای رفته و می‌خواهید برگردید:** از منوی کناری در حالت حرفه‌ای گزینه **Simple mode** را انتخاب کنید. با به‌روزرسانی بعدی هم خودکار به حالت ساده برمی‌گردد.
 - **محدودیت تنظیمات در Android 13+:** اگر در پنجره دسترسی‌ها گزینه **Restricted settings** قرمز است، به اطلاعات برنامه بروید، منوی سه‌نقطه را باز کنید و **Allow restricted settings** را بزنید.
@@ -278,7 +280,8 @@ The app needs the following access items to work in the background and to show/s
 <a id="en-server"></a>
 ## Server and device settings
 
-- In the **Required access** dialog, tap the **Server & device** row (or **Edit**).
+- To rename the device quickly, tap the pencil icon (Edit device name) next to the device name on the main screen; this dialog only changes the name.
+- To change the server or both values, tap the **Server & device** row (or **Edit**) in the **Required access** dialog.
 - The **Server & device** dialog has two fields:
   - **Device name:** the device name (up to 40 characters, cannot be empty).
   - **Base URL:** the server base address (for example `https://example.com`).
@@ -293,7 +296,7 @@ From top to bottom, the Simple mode main screen contains:
 
 1. **Top bar:** menu button (three lines, left) — title **Calls** — gear icon (right) to open the access and server dialog.
 2. **Device info card (light blue background):**
-   - Device name
+   - Device name with a pencil icon to edit it
    - Server address (`Server: ...` or `Not configured` if not set)
    - **Last sync:** last successful sync ("Just now", "N min ago", or Persian date and time)
    - **Last online:** last online report sent to the server
@@ -384,7 +387,8 @@ In Simple mode, the **About** screen contains:
   - Not sent means delivery attempts failed; check the connection and server/Webhook settings.
 - **Sync failed message:** check internet, the server address in **Server & device**, and that the server is reachable.
 - **Invalid URL message:** enter a valid address with `https://` or `http://` and a valid host name; no spaces or quotes.
-- **Wrong device name or changed server:** open **Server & device** from the gear icon on the main screen and save the new values.
+- **Wrong device name:** tap the pencil icon next to the device name on the main screen and save the new name.
+- **Changed server:** open **Server & device** from the gear icon on the main screen and save the new address.
 - **App stops in the background:** turn off battery optimization, enable Autostart, and make sure Cactus keep-alive is on.
 - **App is in expert mode and you want to return:** choose **Simple mode** in the expert-mode side menu. The next app update also returns to Simple mode automatically.
 - **Restricted settings on Android 13+:** if **Restricted settings** is red in the access dialog, open App info, tap the three-dot menu, and choose **Allow restricted settings**.

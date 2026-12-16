@@ -28,6 +28,7 @@ import cn.ppps.forwarder.utils.BatchSchedule
 import cn.ppps.forwarder.utils.CallHistory
 import cn.ppps.forwarder.utils.DateRange
 import cn.ppps.forwarder.utils.DateRangePickerDialog
+import cn.ppps.forwarder.utils.DeviceNameDialog
 import cn.ppps.forwarder.utils.EVENT_CALL_SYNC_PROGRESS
 import cn.ppps.forwarder.utils.EVENT_ONLINE_UPDATED
 import cn.ppps.forwarder.utils.EVENT_SYNC_FINISHED
@@ -97,6 +98,7 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
         binding!!.btnMenu.setOnClickListener { (activity as? MainActivity)?.openMenu() }
         binding!!.btnAccess.setOnClickListener { showAccessDialog() }
         binding!!.layoutAccess.setOnClickListener { showAccessDialog() }
+        binding!!.btnEditDeviceName.setOnClickListener { showDeviceNameDialog() }
         binding!!.btnSync.setOnClickListener { syncNow() }
         binding!!.btnCheckServer.setOnClickListener { checkServer() }
         binding!!.btnFilter.setOnClickListener { showDateFilter() }
@@ -156,6 +158,12 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
                 renderHeader()
                 loadCalls()
             }
+        }
+    }
+
+    private fun showDeviceNameDialog() {
+        DeviceNameDialog.show(requireActivity()) {
+            if (binding != null) renderHeader()
         }
     }
 

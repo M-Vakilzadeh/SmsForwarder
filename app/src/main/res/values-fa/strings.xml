@@ -1215,6 +1215,8 @@
     <string name="server_setup_edit">ویرایش</string>
     <string name="server_setup_saved">تنظیمات سرور ذخیره شد</string>
     <string name="server_setup_empty_name">نام دستگاه نمی‌تواند خالی باشد</string>
+    <string name="device_name_edit">تغییر نام دستگاه</string>
+    <string name="device_name_saved">نام دستگاه ذخیره شد</string>
     <string name="simple_base_url">سرور: %1$s</string>
     <string name="simple_not_configured">تنظیم نشده</string>
     <string name="simple_sync_now">همگام‌سازی کن</string>

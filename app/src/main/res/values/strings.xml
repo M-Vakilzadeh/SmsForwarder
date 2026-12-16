@@ -1367,6 +1367,8 @@
     <string name="server_setup_edit">Edit</string>
     <string name="server_setup_saved">Server settings saved</string>
     <string name="server_setup_empty_name">Device name cannot be empty</string>
+    <string name="device_name_edit">Edit device name</string>
+    <string name="device_name_saved">Device name saved</string>
     <string name="simple_base_url">Server: %1$s</string>
     <string name="simple_not_configured">Not configured</string>
     <string name="simple_sync_now">Sync now</string>

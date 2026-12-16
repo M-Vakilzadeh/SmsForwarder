@@ -14,6 +14,18 @@ object ServerSetup {
 
     private const val TAG = "ServerSetup"
 
+    //Trims the name and rejects a blank value; returns null so callers can show a validation error
+    fun validName(raw: String): String? = raw.trim().ifEmpty { null }
+
+    //Returns the new trimmed name, or the current name when the input is blank
+    fun renamed(raw: String, current: String): String = validName(raw) ?: current
+
+    //Changes only the device name; server addresses stay untouched
+    fun rename(raw: String) {
+        SettingUtils.extraDeviceMark = renamed(raw, SettingUtils.extraDeviceMark)
+        Thread { SharedPreference.preference.edit().commit() }.start()
+    }
+
     //Moves an address that sits under oldBase to newBase, keeping its path and query; other hosts stay as they are
     fun rebaseUrl(url: String, oldBase: String, newBase: String): String {
         val trimmed = url.trim()

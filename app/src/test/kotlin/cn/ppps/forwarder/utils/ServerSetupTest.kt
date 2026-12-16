@@ -2,6 +2,7 @@ package cn.ppps.forwarder.utils
 
 import com.google.gson.JsonParser
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ServerSetupTest {
@@ -39,6 +40,18 @@ class ServerSetupTest {
         assertEquals("https://new.example.ir/webhook/datasender", obj.get("webServer").asString)
         assertEquals("POST", obj.get("method").asString)
         assertEquals("keep", obj.get("secret").asString)
+    }
+
+    @Test
+    fun validName_trimsAndRejectsBlankNames() {
+        assertEquals("Reception", ServerSetup.validName("  Reception  "))
+        assertNull(ServerSetup.validName("   "))
+    }
+
+    @Test
+    fun renameOnlyChangesTheDeviceName() {
+        assertEquals("Reception", ServerSetup.renamed("  Reception  ", "Old"))
+        assertEquals("Old", ServerSetup.renamed("   ", "Old"))
     }
 
     @Test

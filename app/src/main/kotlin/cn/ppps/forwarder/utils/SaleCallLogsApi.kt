@@ -18,7 +18,7 @@ object SaleCallLogsApi {
     const val ENDPOINT_PATH = "/webhook/v1/sale-call-logs"
     const val BATCH_ENDPOINT_PATH = "/webhook/v1/sale-call-logs/batch"
     const val DEFAULT_PAGE_SIZE = 500
-    private const val MAX_PAGES = 40
+    private const val MAX_PAGES = 1000
 
     data class Page(
         val rows: List<SaleCallLogRow>,
@@ -42,20 +42,30 @@ object SaleCallLogsApi {
         data class Failure(val reason: String, val retryable: Boolean) : BatchResult()
     }
 
+    //Gson can put null into non-null Kotlin fields for JSON nulls, so parse into nullable DTOs and sanitize
+    private data class ApiRow(
+        @SerializedName("id") val id: Int? = null,
+        @SerializedName("number") val number: String? = null,
+        @SerializedName("call_type") val callType: String? = null,
+        @SerializedName("pdate") val pdate: Int? = null,
+        @SerializedName("time") val time: String? = null,
+        @SerializedName("duration") val duration: Int? = null,
+    )
+
     private data class ApiPage(
-        @SerializedName("ok") val ok: Boolean = false,
+        @SerializedName("ok") val ok: Boolean? = null,
         @SerializedName("error") val error: String? = null,
-        @SerializedName("rows") val rows: List<SaleCallLogRow>? = null,
-        @SerializedName("has_more") val hasMore: Boolean = false,
+        @SerializedName("rows") val rows: List<ApiRow?>? = null,
+        @SerializedName("has_more") val hasMore: Boolean? = null,
         @SerializedName("next_cursor") val nextCursor: String? = null,
     )
 
     private data class ApiBatchResponse(
-        @SerializedName("ok") val ok: Boolean = false,
+        @SerializedName("ok") val ok: Boolean? = null,
         @SerializedName("error") val error: String? = null,
-        @SerializedName("received") val received: Int = 0,
-        @SerializedName("inserted") val inserted: Int = 0,
-        @SerializedName("skipped_existing") val skippedExisting: Int = 0,
+        @SerializedName("received") val received: Int? = null,
+        @SerializedName("inserted") val inserted: Int? = null,
+        @SerializedName("skipped_existing") val skippedExisting: Int? = null,
     )
 
     fun endpointUrl(webServer: String): String {
@@ -92,10 +102,21 @@ object SaleCallLogsApi {
         } catch (e: Exception) {
             throw IllegalArgumentException("Invalid server response", e)
         } ?: throw IllegalArgumentException("Invalid server response")
-        if (!page.ok) throw IllegalArgumentException(page.error ?: "Server returned an error")
+        if (page.ok != true) throw IllegalArgumentException(page.error ?: "Server returned an error")
         return Page(
-            rows = page.rows ?: emptyList(),
-            hasMore = page.hasMore,
+            rows = page.rows.orEmpty().mapNotNull { row ->
+                row?.let {
+                    SaleCallLogRow(
+                        id = it.id ?: 0,
+                        number = it.number.orEmpty(),
+                        callType = it.callType.orEmpty(),
+                        pdate = it.pdate ?: 0,
+                        time = it.time.orEmpty(),
+                        duration = it.duration ?: 0,
+                    )
+                }
+            },
+            hasMore = page.hasMore == true,
             nextCursor = page.nextCursor?.takeIf { it.isNotBlank() },
         )
     }
@@ -109,11 +130,11 @@ object SaleCallLogsApi {
         } catch (e: Exception) {
             throw IllegalArgumentException("Invalid server response", e)
         } ?: throw IllegalArgumentException("Invalid server response")
-        if (!response.ok) throw IllegalArgumentException(response.error ?: "Server returned an error")
+        if (response.ok != true) throw IllegalArgumentException(response.error ?: "Server returned an error")
         return BatchOutcome(
-            received = response.received,
-            inserted = response.inserted,
-            skippedExisting = response.skippedExisting,
+            received = response.received ?: 0,
+            inserted = response.inserted ?: 0,
+            skippedExisting = response.skippedExisting ?: 0,
         )
     }
 
@@ -162,6 +183,7 @@ object SaleCallLogsApi {
 
         val rows = ArrayList<SaleCallLogRow>()
         var cursor: String? = null
+        val seenCursors = HashSet<String>()
         var pages = 0
         while (true) {
             if (pages >= maxPages) return FetchResult.Failure("Too many server pages", false)
@@ -183,6 +205,7 @@ object SaleCallLogsApi {
             if (!page.hasMore) break
             val next = page.nextCursor
             if (next == null) return FetchResult.Failure("Missing next cursor", false)
+            if (!seenCursors.add(next)) return FetchResult.Failure("Repeated server cursor", false)
             cursor = next
         }
         return FetchResult.Success(rows)

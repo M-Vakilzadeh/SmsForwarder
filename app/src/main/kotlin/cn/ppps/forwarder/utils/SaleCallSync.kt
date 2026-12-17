@@ -6,6 +6,8 @@ import java.security.MessageDigest
 import java.util.Calendar
 import java.util.Locale
 
+private val SERVER_TIME_PATTERN = Regex("(?:^|[ T])(\\d{1,2}):(\\d{1,2})(?::(\\d{1,2}))?")
+
 /** One row returned by the read-only sale_call_logs query API. */
 data class SaleCallLogRow(
     @SerializedName("id") val id: Int = 0,
@@ -85,7 +87,19 @@ object SaleCallSync {
     }
 
     fun matchKey(number: String, pdate: Int, time: String): String =
-        normalizeNumber(number) + "|" + pdate + "|" + time.trim()
+        normalizeNumber(number) + "|" + pdate + "|" + normalizeTime(time)
+
+    /** Normalizes server/local time variants to HH:mm:ss so seconds or leading zeros cannot break matching. */
+    fun normalizeTime(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return ""
+        val match = SERVER_TIME_PATTERN.find(trimmed) ?: return trimmed
+        val hour = match.groupValues[1].toIntOrNull() ?: return trimmed
+        val minute = match.groupValues[2].toIntOrNull() ?: return trimmed
+        val second = match.groupValues[3].takeIf { it.isNotEmpty() }?.toIntOrNull() ?: 0
+        if (hour !in 0..23 || minute !in 0..59 || second !in 0..59) return trimmed
+        return String.format(Locale.US, "%02d:%02d:%02d", hour, minute, second)
+    }
 
     fun monthOf(pdate: Int): Int = pdate / 100
 

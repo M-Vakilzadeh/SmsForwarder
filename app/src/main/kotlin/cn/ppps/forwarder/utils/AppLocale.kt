@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.ConfigurationCompat
 import androidx.core.os.LocaleListCompat
 import java.util.Locale
 
@@ -71,10 +72,17 @@ object AppLocale {
      */
     fun effectiveLocale(context: Context? = null): Locale {
         val explicit = currentTag().ifEmpty { selectedTag() }
-        if (explicit.isNotEmpty()) return Locale.forLanguageTag(explicit)
-        val system = context?.resources?.configuration?.locales?.get(0)
-            ?: Resources.getSystem().configuration.locales[0]
-        return if (system.language == TAG_PERSIAN) Locale(TAG_PERSIAN) else PAYLOAD_LOCALE
+        if (explicit.isNotEmpty()) return localeForExplicitTag(explicit)
+        val config = context?.resources?.configuration ?: Resources.getSystem().configuration
+        val system = ConfigurationCompat.getLocales(config).get(0)
+        return if (system?.language == TAG_PERSIAN) Locale(TAG_PERSIAN) else PAYLOAD_LOCALE
+    }
+
+    //The tag helper is API 21+; build the supported locales directly so API 19/20 works too
+    private fun localeForExplicitTag(tag: String): Locale = when (normalizeTag(tag)) {
+        TAG_PERSIAN -> Locale(TAG_PERSIAN)
+        TAG_ENGLISH -> PAYLOAD_LOCALE
+        else -> PAYLOAD_LOCALE
     }
 
     /**

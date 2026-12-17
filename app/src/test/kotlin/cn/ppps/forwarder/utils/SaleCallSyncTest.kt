@@ -90,6 +90,27 @@ class SaleCallSyncTest {
     }
 
     @Test
+    fun matchKey_normalizesServerTimeFormats() {
+        val expected = SaleCallSync.matchKey("09120000001", 14050924, "09:05:07")
+        assertEquals(expected, SaleCallSync.matchKey("+98 912 000 0001", 14050924, "9:05:07"))
+        assertEquals(expected, SaleCallSync.matchKey("09120000001", 14050924, "09:05:07.000"))
+        assertEquals(expected, SaleCallSync.matchKey("09120000001", 14050924, "2026-12-16T09:05:07"))
+    }
+
+    @Test
+    fun parsePage_toleratesNullRowFields() {
+        val page = SaleCallLogsApi.parsePage(
+            """{"ok":true,"rows":[{"id":null,"number":null,"call_type":null,"pdate":null,"time":null,"duration":null}],"has_more":false}"""
+        )
+        assertEquals(1, page.rows.size)
+        assertEquals("", page.rows[0].number)
+        assertEquals("", page.rows[0].time)
+        assertEquals("", page.rows[0].callType)
+        assertEquals(0, page.rows[0].pdate)
+        assertEquals(0, page.rows[0].duration)
+    }
+
+    @Test
     fun parsePage_readsRowsAndPagination() {
         val body = """
             {

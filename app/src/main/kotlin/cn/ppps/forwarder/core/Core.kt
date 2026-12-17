@@ -27,11 +27,13 @@ object Core : Configuration.Provider {
     }
 
     override fun getWorkManagerConfiguration(): Configuration {
+        val application = if (::app.isInitialized) app else App.context
+        val appInstance = application as App
         return Configuration.Builder().apply {
-            setDefaultProcessName(app.packageName + ":bg")
+            setDefaultProcessName(application.packageName + ":bg")
             setMinimumLoggingLevel(if (BuildConfig.DEBUG) Log.VERBOSE else Log.INFO)
-            setExecutor { (app as App).applicationScope.launch { it.run() } }
-            setTaskExecutor { (app as App).applicationScope.launch { it.run() } }
+            setExecutor { appInstance.applicationScope.launch { it.run() } }
+            setTaskExecutor { appInstance.applicationScope.launch { it.run() } }
         }.build()
     }
 }

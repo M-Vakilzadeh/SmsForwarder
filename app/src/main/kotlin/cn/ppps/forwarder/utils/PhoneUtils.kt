@@ -4,6 +4,7 @@ import android.Manifest.permission
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.ContentResolver
+import android.database.Cursor
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -250,11 +251,12 @@ class PhoneUtils private constructor() {
             return null
         }
 
-        //获取通话记录列表
+        //Returns the device call log, newest first. One malformed OEM row must not abort the whole list.
         fun getCallInfoList(
             type: Int, limit: Int, offset: Int, phoneNumber: String?
         ): MutableList<CallInfo> {
             val callInfoList: MutableList<CallInfo> = mutableListOf()
+            var cursor: Cursor? = null
             try {
                 var selection = "1=1"
                 val selectionArgs = ArrayList<String>()
@@ -269,92 +271,115 @@ class PhoneUtils private constructor() {
                 Log.d(TAG, "selection = $selection")
                 Log.d(TAG, "selectionArgs = $selectionArgs")
 
-                //为了兼容性这里全部取出后手动分页
-                val cursor = Core.app.contentResolver.query(
-                    CallLog.Calls.CONTENT_URI, null, selection, selectionArgs.toTypedArray(), CallLog.Calls.DEFAULT_SORT_ORDER // + " limit $limit offset $offset"
+                //Query all matching rows and paginate manually for provider compatibility
+                val c = Core.app.contentResolver.query(
+                    CallLog.Calls.CONTENT_URI, null, selection, selectionArgs.toTypedArray(),
+                    CallLog.Calls.DATE + " DESC"
                 ) ?: return callInfoList
-                Log.i(TAG, "cursor count:" + cursor.count)
+                cursor = c
+                Log.i(TAG, "cursor count:" + c.count)
 
-                // 避免超过总数后循环取出
-                if (cursor.count == 0 || offset >= cursor.count) {
-                    cursor.close()
-                    return callInfoList
-                }
+                if (c.count == 0 || offset >= c.count) return callInfoList
 
-                if (cursor.moveToFirst()) {
-                    Log.d(TAG, "Call ColumnNames=${cursor.columnNames.contentToString()}")
-                    val indexName = cursor.getColumnIndex(CallLog.Calls.CACHED_NAME)
-                    val indexNumber = cursor.getColumnIndex(CallLog.Calls.NUMBER)
-                    val indexDate = cursor.getColumnIndex(CallLog.Calls.DATE)
-                    val indexDuration = cursor.getColumnIndex(CallLog.Calls.DURATION)
-                    val indexType = cursor.getColumnIndex(CallLog.Calls.TYPE)
-                    val indexViaNumber = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && cursor.getColumnIndex("via_number") != -1) cursor.getColumnIndex("via_number") else -1
-                    var indexSimId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) cursor.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_ID) else -1
+                if (c.moveToFirst()) {
+                    Log.d(TAG, "Call ColumnNames=${c.columnNames.contentToString()}")
+                    val indexName = c.getColumnIndex(CallLog.Calls.CACHED_NAME)
+                    val indexNumber = c.getColumnIndex(CallLog.Calls.NUMBER)
+                    val indexDate = c.getColumnIndex(CallLog.Calls.DATE)
+                    val indexDuration = c.getColumnIndex(CallLog.Calls.DURATION)
+                    val indexType = c.getColumnIndex(CallLog.Calls.TYPE)
+                    val indexViaNumber = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) c.getColumnIndex("via_number") else -1
+                    var indexSimId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) c.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_ID) else -1
                     var indexSubId = indexSimId
-                    //遍历列名带有`forward`的字段
-                    val forwardColumns = cursor.columnNames.filter { it.contains("forward", ignoreCase = true) }
+                    val forwardColumns = c.columnNames.filter { it.contains("forward", ignoreCase = true) }
 
-                    /**
-                     * TODO:卡槽识别，这里需要适配机型
-                     * MIUI系统：simid 字段实际为 subscription_id
-                     * EMUI系统：subscription_id 实际为 sim_id
-                     */
+                    //OEM SIM column differences: MIUI exposes subscription_id as simid; EMUI exposes sim_id as subscription_id
                     var isSimId = false
                     val manufacturer = Build.MANUFACTURER.lowercase(Locale.getDefault())
                     Log.i(TAG, "manufacturer = $manufacturer")
                     if (manufacturer.contains(Regex(pattern = "xiaomi|redmi"))) {
-                        if (cursor.getColumnIndex("simid") != -1) indexSimId = cursor.getColumnIndex("simid")
+                        val xiaomiSimId = c.getColumnIndex("simid")
+                        if (xiaomiSimId != -1) indexSimId = xiaomiSimId
                         indexSubId = indexSimId
                     } else if (manufacturer.contains(Regex(pattern = "huawei|honor"))) {
-                        indexSubId = -1 //TODO:暂时不支持华为
+                        indexSubId = -1
                         isSimId = true
                     }
 
                     var curOffset = 0
                     do {
                         if (curOffset >= offset) {
-                            // 遍历 forwardColumns 字段，找到合适的 isForwarded 字段
-                            var isForwarded = false;
-                            for (forwardColumn in forwardColumns) {
-                                val forwardIndex = cursor.getColumnIndex(forwardColumn)
-                                if (forwardIndex != -1) {
-                                    val forwardedValue = cursor.getInt(forwardIndex)
-                                    Log.d(TAG, "forwardColumn = $forwardColumn, forwardedValue = $forwardedValue")
-                                    if (forwardedValue == 1) {
-                                        isForwarded = true
-                                        break
+                            try {
+                                var isForwarded = false
+                                for (forwardColumn in forwardColumns) {
+                                    val forwardIndex = c.getColumnIndex(forwardColumn)
+                                    if (forwardIndex != -1) {
+                                        val forwardedValue = c.safeInt(forwardIndex, 0)
+                                        if (forwardedValue == 1) {
+                                            isForwarded = true
+                                            break
+                                        }
                                     }
                                 }
-                            }
 
-                            val callInfo = CallInfo(
-                                cursor.getString(indexName) ?: "",  //姓名
-                                cursor.getString(indexNumber) ?: "",  //号码
-                                cursor.getLong(indexDate),  //获取通话日期
-                                cursor.getInt(indexDuration),  //获取通话时长，值为多少秒
-                                cursor.getInt(indexType),  //获取通话类型：1.呼入 2.呼出 3.未接
-                                if (indexViaNumber != -1) cursor.getString(indexViaNumber) else "",  //来源号码
-                                if (indexSimId != -1) getSimId(cursor.getInt(indexSimId), isSimId) else -1,  //卡槽ID： 0=Sim1, 1=Sim2, -1=获取失败
-                                if (indexSubId != -1) cursor.getInt(indexSubId) else 0,  //卡槽主键
-                                isForwarded //是否来电转移
-                            )
-                            Log.d(TAG, callInfo.toString())
-                            callInfoList.add(callInfo)
-                            if (limit == 1) {
-                                cursor.close()
-                                return callInfoList
+                                val callInfo = CallInfo(
+                                    name = c.safeString(indexName),
+                                    number = c.safeString(indexNumber),
+                                    dateLong = c.safeLong(indexDate),
+                                    duration = c.safeInt(indexDuration, 0),
+                                    type = c.safeInt(indexType, 0),
+                                    viaNumber = if (indexViaNumber != -1) c.safeString(indexViaNumber) else "",
+                                    simId = if (indexSimId != -1) getSimId(c.safeInt(indexSimId, -1), isSimId) else -1,
+                                    subId = if (indexSubId != -1) c.safeInt(indexSubId, 0) else 0,
+                                    isForwarded = isForwarded
+                                )
+                                callInfoList.add(callInfo)
+                                if (limit == 1) return callInfoList
+                            } catch (e: Exception) {
+                                Log.w(TAG, "Skipping unreadable call log row at $curOffset: ${e.message}")
                             }
                         }
                         curOffset++
-                        if (curOffset >= offset + limit) break
-                    } while (cursor.moveToNext())
-                    if (!cursor.isClosed) cursor.close()
+                        if (limit > 0 && curOffset.toLong() >= offset.toLong() + limit.toLong()) break
+                    } while (c.moveToNext())
                 }
-            } catch (e: java.lang.Exception) {
+            } catch (e: Exception) {
                 Log.e(TAG, "getCallInfoList:", e)
+            } finally {
+                try {
+                    cursor?.close()
+                } catch (_: Exception) {
+                }
             }
 
             return callInfoList
+        }
+
+        private fun Cursor.safeString(index: Int): String {
+            if (index < 0 || index >= columnCount || isNull(index)) return ""
+            return try {
+                getString(index) ?: ""
+            } catch (e: Exception) {
+                ""
+            }
+        }
+
+        private fun Cursor.safeLong(index: Int): Long {
+            if (index < 0 || index >= columnCount || isNull(index)) return 0L
+            return try {
+                getLong(index)
+            } catch (e: Exception) {
+                safeString(index).trim().toLongOrNull() ?: 0L
+            }
+        }
+
+        private fun Cursor.safeInt(index: Int, default: Int): Int {
+            if (index < 0 || index >= columnCount || isNull(index)) return default
+            return try {
+                getInt(index)
+            } catch (e: Exception) {
+                safeString(index).trim().toIntOrNull() ?: default
+            }
         }
 
         //获取后一条通话记录

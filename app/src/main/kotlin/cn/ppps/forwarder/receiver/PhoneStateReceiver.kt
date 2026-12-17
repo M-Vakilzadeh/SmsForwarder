@@ -12,45 +12,48 @@ import java.util.Date
 abstract class PhoneStateReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
+        try {
+            //Pure client mode
+            if (SettingUtils.enablePureClientMode) return
 
-        //纯客户端模式
-        if (SettingUtils.enablePureClientMode) return
+            //Call forwarding and call notes must both be off to ignore phone state changes
+            if (!SettingUtils.enablePhone && !SettingUtils.callNoteEnabled) return
 
-        //总开关：通话转发与通话备注都关闭时才不处理（备注可独立于转发开启）
-        if (!SettingUtils.enablePhone && !SettingUtils.callNoteEnabled) return
+            val extras = intent.extras ?: return
 
-        //We listen to two intents.  The new outgoing call only tells us of an outgoing call.  We use it to get the number.
-        for (key in intent.extras!!.keySet()) {
-            val value = intent.extras!!.get(key)
-            Log.d(TAG, "EXTRA [$key] = $value")
-        }
-        if (intent.action == CallReceiver.ACTION_OUT) {
-            //去电号码仅作为号码的补充来源，取不到时不能覆盖已捕获的号码
-            val outgoingNumber = intent.extras!!.getString(CallReceiver.EXTRA_PHONE_NUMBER)
-            if (!outgoingNumber.isNullOrBlank()) savedNumber = outgoingNumber
-            Log.d(TAG, "savedNumber：$savedNumber")
-        } else {
-            val stateStr = intent.extras!!.getString(TelephonyManager.EXTRA_STATE)
-            val number = intent.extras!!.getString(TelephonyManager.EXTRA_INCOMING_NUMBER)
-            Log.d(TAG, "stateStr：$stateStr，number：$number，savedNumber：$savedNumber")
-
-            //遍历intent.extras的所有key，打印出内容
-            for (key in intent.extras!!.keySet()) {
-                Log.d(TAG, "key：$key，value：${intent.extras!!.get(key)}")
+            //We listen to two intents. The new outgoing call only tells us of an outgoing call; we use it to get the number.
+            for (key in extras.keySet()) {
+                val value = extras.get(key)
+                Log.d(TAG, "EXTRA [$key] = $value")
             }
+            if (intent.action == CallReceiver.ACTION_OUT) {
+                //The outgoing number is only a fallback source and must not clear an already captured number
+                val outgoingNumber = extras.getString(CallReceiver.EXTRA_PHONE_NUMBER)
+                if (!outgoingNumber.isNullOrBlank()) savedNumber = outgoingNumber
+                Log.d(TAG, "savedNumber: $savedNumber")
+            } else {
+                val stateStr = extras.getString(TelephonyManager.EXTRA_STATE)
+                val number = extras.getString(TelephonyManager.EXTRA_INCOMING_NUMBER)
+                Log.d(TAG, "stateStr: $stateStr, number: $number, savedNumber: $savedNumber")
 
-            val state = when (stateStr) {
-                TelephonyManager.EXTRA_STATE_IDLE -> TelephonyManager.CALL_STATE_IDLE
-                TelephonyManager.EXTRA_STATE_OFFHOOK -> TelephonyManager.CALL_STATE_OFFHOOK
-                TelephonyManager.EXTRA_STATE_RINGING -> TelephonyManager.CALL_STATE_RINGING
-                else -> {
-                    //识别不出状态就直接返回：不能落到默认值 0（即 IDLE），
-                    //否则会凭空触发一次「挂机」，多转发一条通话记录
-                    Log.w(TAG, "未知的通话状态：$stateStr")
-                    return
+                for (key in extras.keySet()) {
+                    Log.d(TAG, "key: $key, value: ${extras.get(key)}")
                 }
+
+                val state = when (stateStr) {
+                    TelephonyManager.EXTRA_STATE_IDLE -> TelephonyManager.CALL_STATE_IDLE
+                    TelephonyManager.EXTRA_STATE_OFFHOOK -> TelephonyManager.CALL_STATE_OFFHOOK
+                    TelephonyManager.EXTRA_STATE_RINGING -> TelephonyManager.CALL_STATE_RINGING
+                    else -> {
+                        //Ignore unknown states instead of treating them as IDLE
+                        Log.w(TAG, "Unknown call state: $stateStr")
+                        return
+                    }
+                }
+                onCallStateChanged(context, state, number)
             }
-            onCallStateChanged(context, state, number)
+        } catch (e: Exception) {
+            Log.e(TAG, "onReceive failed: ${e.message}", e)
         }
     }
 

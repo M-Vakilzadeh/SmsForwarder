@@ -5,6 +5,7 @@ import android.text.TextUtils
 import android.util.Base64
 import cn.ppps.forwarder.core.Core
 import cn.ppps.forwarder.database.entity.Rule
+import cn.ppps.forwarder.database.entity.Sender
 import cn.ppps.forwarder.entity.MsgInfo
 import cn.ppps.forwarder.entity.setting.WebhookSetting
 import cn.ppps.forwarder.utils.AppUtils
@@ -349,19 +350,42 @@ object WebhookSyncUtils {
     // ---------- Reused by T7 channels C (batch reconcile) and D (heartbeat) ----------
 
     /**
-     * Returns the first enabled Webhook channel config, used to derive the logger-alert address and
-     * reuse its proxy / certificate / timeout settings. Must be called on a worker thread (reads DB).
+     * Returns the first enabled Webhook channel config used by the active rule when possible, falling back
+     * to the first enabled Webhook sender. Must be called on a worker thread (reads DB).
      */
     fun resolveWebhookSetting(): WebhookSetting? {
         return try {
-            Core.sender.getAllNonCache()
-                .firstOrNull { it.type == TYPE_WEBHOOK && it.status == STATUS_ON && it.jsonSetting.isNotBlank() }
-                ?.let { Gson().fromJson(it.jsonSetting, WebhookSetting::class.java) }
-                ?.takeIf { !TextUtils.isEmpty(it.webServer) }
+            val senders = Core.sender.getAllNonCache()
+            val rules = try {
+                Core.rule.getAllNonCache()
+            } catch (e: Exception) {
+                emptyList()
+            }
+            selectWebhookSetting(senders, rules)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to parse Webhook channel config: ${e.message}", e)
             null
         }
+    }
+
+    /** Pure selection used by [resolveWebhookSetting] and unit tests. */
+    fun selectWebhookSetting(senders: List<Sender>, rules: List<Rule>): WebhookSetting? {
+        val candidates = senders.filter {
+            it.type == TYPE_WEBHOOK && it.status == STATUS_ON && it.jsonSetting.isNotBlank()
+        }
+        if (candidates.isEmpty()) return null
+        val preferredIds = rules.filter { it.status == STATUS_ON }
+            .flatMap { rule -> listOf(rule.senderId) + rule.senderList.map { it.id } }
+            .toSet()
+        for (sender in candidates.sortedByDescending { it.id in preferredIds }) {
+            try {
+                val parsed = Gson().fromJson(sender.jsonSetting, WebhookSetting::class.java)
+                if (parsed != null && !TextUtils.isEmpty(parsed.webServer)) return parsed
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to parse Webhook channel config: ${e.message}", e)
+            }
+        }
+        return null
     }
 
     //The configured webServer points at /call, so the batch endpoint is /call/batch

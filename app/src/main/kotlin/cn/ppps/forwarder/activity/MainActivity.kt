@@ -209,6 +209,8 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
             .permission(PermissionLists.getPostNotificationsPermission())
             .request(object : OnPermissionCallback {
                 override fun onResult(grantedList: MutableList<IPermission>, deniedList: MutableList<IPermission>) {
+                    //Vision/notification denial must not prevent the keep-alive service from starting while the app is in foreground
+                    if (!ForegroundService.isRunning) ForegroundService.start(this@MainActivity)
                     //Ask for call forwarding / call note permissions after the notification prompt (XXPermissions cannot run two requests at once)
                     requestCallPermissionsIfNeeded {
                         binding?.root?.postDelayed({ maybeShowAccessSetup() }, 500L)
@@ -216,17 +218,6 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
                     val allGranted = deniedList.isEmpty()
                     if (!allGranted) {
                         XToastUtils.error(R.string.tips_notification)
-                        return
-                    }
-                    //启动前台服务
-                    if (!ForegroundService.isRunning) {
-                        val serviceIntent = Intent(getTopActivity(), ForegroundService::class.java)
-                        serviceIntent.action = ACTION_START
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            startForegroundService(serviceIntent)
-                        } else {
-                            startService(serviceIntent)
-                        }
                     }
                 }
             })
@@ -244,6 +235,8 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
 
     override fun onStart() {
         super.onStart()
+        //The keep-alive service may not have started if the process was created in the background (Android 12+ restriction)
+        if (!ForegroundService.isRunning) ForegroundService.start(this)
         //Check for the latest version every time the app is opened; a newer one is downloaded and the installer opened.
         //The app stays resident and hidden from recents, so onCreate rarely re-runs: use onStart, throttled.
         val now = System.currentTimeMillis()

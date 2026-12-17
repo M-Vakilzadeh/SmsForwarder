@@ -62,6 +62,14 @@ Log of ambiguities/risks resolved conservatively on branch `feature/bilingual-fa
 - **Decision:** The API key lives in `SettingUtils.saleCallLogsApiKey` with the server-issued default key; rotate it in n8n and override the preference if the credential changes.
 - **Why:** Gives the user an authoritative server-side answer without changing ingest behavior or database schema.
 
+## Device compatibility and sync fixes (3.5.24)
+
+- **Crash on Android < 7.0 and < 5.0:** `AppLocale` accessed `Configuration.locales` directly (API 24+) and `Locale.forLanguageTag` (API 21+). It now uses `ConfigurationCompat.getLocales` and constructs the supported `en`/`fa` locales with the Locale constructor, so API 19+ starts and switches language safely.
+- **Crash on Android 12+/13+ and stale Cactus jobs:** Removed the unmaintained Cactus dependency and its receiver/service setup. Older installs may still have Cactus WorkManager/JobScheduler work; `App` cancels them on startup. The app's own `ForegroundService` is the single keep-alive and is now started safely even when Android 12+ rejects a background start; `MainActivity` also ensures it is running while visible.
+- **Startup/receiver robustness:** Dynamic receivers use `ContextCompat.registerReceiver(... RECEIVER_NOT_EXPORTED)`. ForegroundService start and optional service starts are isolated so one failure cannot abort worker scheduling or receiver registration. `PhoneStateReceiver` tolerates missing extras and catches broadcast errors instead of crashing the process.
+- **Device call-log differences:** `PhoneUtils.getCallInfoList` now reads every OEM column defensively (`safeString`/`safeLong`/`safeInt`), skips a malformed row instead of aborting the whole query, and explicitly sorts by date descending. This prevents empty/partial call lists on devices whose SIM/account columns are null or text.
+- **Sync matching and paging:** `SaleCallSync.normalizeTime` canonicalizes server time variants (leading zeros, single-digit parts, fractional seconds, ISO timestamps) to `HH:mm:ss`. `SaleCallLogsApi` sanitizes nullable JSON row fields, allows up to 1000 pages, and rejects repeated cursors instead of failing early or looping forever. Webhook settings for heartbeat/call sync now prefer the webhook sender referenced by the active rule rather than whichever webhook sender happens to be first.
+
 ## Principled full call-log batch sync (3.5.18)
 
 - **Decision:** `SyncWorker` no longer queues every historical phone call as an individual `/webhook/datasender` request. `SaleCallBatchSync` groups all local ended calls (types 1..3) by Jalali month, queries `sale_call_logs` once for each changed/incomplete month, and skips months whose stored complete signature still matches the local calls. Missing calls are sent in batches of 200 through the new n8n endpoint `POST /webhook/v1/sale-call-logs/batch` (Directus bulk create with server-side dedup by normalized number + pdate + time).

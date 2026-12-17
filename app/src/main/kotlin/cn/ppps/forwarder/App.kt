@@ -2,7 +2,7 @@ package cn.ppps.forwarder
 
 import android.annotation.SuppressLint
 import android.app.Application
-import android.app.PendingIntent
+import android.app.job.JobScheduler
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.content.Context
@@ -14,11 +14,12 @@ import android.net.ConnectivityManager
 import android.net.wifi.WifiManager
 import android.content.res.Configuration as AndroidConfiguration
 import android.os.Build
+import androidx.core.content.ContextCompat
+import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.MutableLiveData
 import androidx.multidex.MultiDex
 import androidx.work.Configuration
 import androidx.work.WorkManager
-import cn.ppps.forwarder.activity.MainActivity
 import cn.ppps.forwarder.core.Core
 import cn.ppps.forwarder.database.AppDatabase
 import cn.ppps.forwarder.database.repository.FrpcRepository
@@ -30,7 +31,6 @@ import cn.ppps.forwarder.database.repository.TaskRepository
 import cn.ppps.forwarder.entity.SimInfo
 import cn.ppps.forwarder.receiver.BatteryReceiver
 import cn.ppps.forwarder.receiver.BluetoothReceiver
-import cn.ppps.forwarder.receiver.CactusReceiver
 import cn.ppps.forwarder.receiver.LockScreenReceiver
 import cn.ppps.forwarder.receiver.NetworkChangeReceiver
 import cn.ppps.forwarder.workers.DailyForwardWorker
@@ -46,10 +46,8 @@ import cn.ppps.forwarder.service.HttpServerService
 import cn.ppps.forwarder.service.LocationService
 import cn.ppps.forwarder.utils.ACTION_START
 import cn.ppps.forwarder.utils.AppInfo
-import cn.ppps.forwarder.utils.CactusSave
 import cn.ppps.forwarder.utils.CrashReport
 import cn.ppps.forwarder.utils.ForegroundNotificationChannel
-import cn.ppps.forwarder.utils.FRONT_NOTIFY_ID
 import cn.ppps.forwarder.utils.FRPC_LIB_VERSION
 import cn.ppps.forwarder.utils.HistoryUtils
 import cn.ppps.forwarder.utils.HttpServerUtils
@@ -63,16 +61,9 @@ import cn.ppps.forwarder.utils.SimpleMode
 import cn.ppps.forwarder.utils.sdkinit.XBasicLibInit
 import cn.ppps.forwarder.utils.sdkinit.XUpdateInit
 import cn.ppps.forwarder.utils.tinker.TinkerLoadLibrary
-import com.gyf.cactus.Cactus
-import com.gyf.cactus.callback.CactusCallback
-import com.gyf.cactus.ext.cactus
 import com.king.location.LocationClient
 import com.xuexiang.xutil.file.FileUtils
 import frpclib.Frpclib
-import io.reactivex.Observable
-import io.reactivex.android.schedulers.AndroidSchedulers
-import io.reactivex.disposables.Disposable
-import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import java.io.BufferedWriter
@@ -82,11 +73,9 @@ import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.TimeZone
-import java.util.concurrent.TimeUnit
 
 @Suppress("DEPRECATION")
-class App : Application(), CactusCallback, Configuration.Provider by Core {
+class App : Application(), Configuration.Provider by Core {
 
     val applicationScope = CoroutineScope(SupervisorJob())
     val database by lazy { AppDatabase.getInstance(this) }
@@ -140,12 +129,11 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
          */
         var isDebug: Boolean = BuildConfig.DEBUG
 
-        //Cactus相关
+        //Old keep-alive state fields kept for setting compatibility; ForegroundService runs the keep-alive now
         val mEndDate = MutableLiveData<String>() //结束时间
         val mLastTimer = MutableLiveData<String>() //上次存活时间
         val mTimer = MutableLiveData<String>() //存活时间
         val mStatus = MutableLiveData<Boolean>().apply { value = true } //运行状态
-        var mDisposable: Disposable? = null
 
         //Location相关
         val LocationClient by lazy { LocationClient(context) }
@@ -168,7 +156,7 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
     override fun onCreate() {
         super.onCreate()
         context = applicationContext
-        //The Cactus keep-alive service runs in its own process; only initialize the app in the main process
+        //Non-main processes (for example WorkManager multiprocess) must not initialize the whole app
         if (!isMainProcess()) return
 
         // Set up the global uncaught exception handler
@@ -208,10 +196,11 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
             //纯客户端模式
             if (SettingUtils.enablePureClientMode) return
 
-            //初始化WorkManager
+            //Initialize WorkManager and remove any legacy Cactus jobs left in WorkManager/JobScheduler
             WorkManager.initialize(this, Configuration.Builder().build())
+            cancelLegacyCactusKeepAlive()
 
-            //动态加载FrpcLib
+            //Load the optional native frpc library
             val libPath = filesDir.absolutePath + "/libs"
             val soFile = File(libPath)
             if (soFile.exists()) {
@@ -223,35 +212,33 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
                 }
             }
 
-            //启动前台服务
-            val foregroundServiceIntent = Intent(this, ForegroundService::class.java)
-            foregroundServiceIntent.action = ACTION_START
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startForegroundService(foregroundServiceIntent)
-            } else {
-                startService(foregroundServiceIntent)
-            }
+            //Start our own foreground keep-alive service; Android 12+ may reject background starts, which must not abort the rest
+            runSafely("start foreground service") { ForegroundService.start(this) }
 
-            //启动HttpServer
+            //Start the local HTTP server when enabled
             if (HttpServerUtils.enableServerAutorun) {
-                Intent(this, HttpServerService::class.java).also {
-                    startService(it)
+                runSafely("start http server") {
+                    Intent(this, HttpServerService::class.java).also {
+                        startService(it)
+                    }
                 }
             }
 
-            //启动LocationService
+            //Start the location service when enabled
             if (SettingUtils.enableLocation) {
-                val locationServiceIntent = Intent(this, LocationService::class.java)
-                locationServiceIntent.action = ACTION_START
-                startService(locationServiceIntent)
+                runSafely("start location service") {
+                    val locationServiceIntent = Intent(this, LocationService::class.java)
+                    locationServiceIntent.action = ACTION_START
+                    startService(locationServiceIntent)
+                }
             }
 
-            //监听电量&充电状态变化
+            //Listen for battery and charging changes
             val batteryReceiver = BatteryReceiver()
             val batteryFilter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
-            registerReceiver(batteryReceiver, batteryFilter)
+            ContextCompat.registerReceiver(this, batteryReceiver, batteryFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
 
-            //监听蓝牙状态变化
+            //Listen for Bluetooth state changes
             val bluetoothReceiver = BluetoothReceiver()
             val filter = IntentFilter().apply {
                 addAction(BluetoothDevice.ACTION_FOUND)
@@ -264,22 +251,23 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
                 addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
                 addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
             }
-            registerReceiver(bluetoothReceiver, filter)
+            ContextCompat.registerReceiver(this, bluetoothReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
             if (SettingUtils.enableBluetooth) {
-                val bluetoothScanServiceIntent = Intent(this, BluetoothScanService::class.java)
-                bluetoothScanServiceIntent.action = ACTION_START
-                startService(bluetoothScanServiceIntent)
+                runSafely("start bluetooth scan") {
+                    val bluetoothScanServiceIntent = Intent(this, BluetoothScanService::class.java)
+                    bluetoothScanServiceIntent.action = ACTION_START
+                    startService(bluetoothScanServiceIntent)
+                }
             }
 
-            //监听网络变化
+            //Listen for network changes
             val networkReceiver = NetworkChangeReceiver()
             val networkFilter = IntentFilter().apply {
                 addAction(ConnectivityManager.CONNECTIVITY_ACTION)
                 addAction(WifiManager.WIFI_STATE_CHANGED_ACTION)
                 addAction(WifiManager.NETWORK_STATE_CHANGED_ACTION)
-                //addAction("android.intent.action.DATA_CONNECTION_STATE_CHANGED")
             }
-            registerReceiver(networkReceiver, networkFilter)
+            ContextCompat.registerReceiver(this, networkReceiver, networkFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
 
             //补投兜底（Sweep）：每 15 分钟重投一次待发送/失败的日志，人人都有、不需配置、关不掉
             SweepWorker.enqueuePeriodic(this)
@@ -299,70 +287,51 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
             //每天检查一次 GitHub Releases 是否有新版本
             UpdateCheckWorker.enqueuePeriodic(this)
 
-            //监听锁屏&解锁
+            //Listen for screen lock/unlock
             val lockScreenReceiver = LockScreenReceiver()
             val lockScreenFilter = IntentFilter().apply {
                 addAction(Intent.ACTION_SCREEN_OFF)
                 addAction(Intent.ACTION_SCREEN_ON)
                 addAction(Intent.ACTION_USER_PRESENT)
             }
-            registerReceiver(lockScreenReceiver, lockScreenFilter)
-            //靠近听筒关屏
-            ProximitySensorScreenHelper.refresh(this)
-            //Cactus 集成双进程前台服务，JobScheduler，onePix(一像素)，WorkManager，无声音乐
-            //Required keep-alive mode: always on for this personnel build
+            ContextCompat.registerReceiver(this, lockScreenReceiver, lockScreenFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            //Proximity sensor screen off helper
+            runSafely("refresh proximity helper") { ProximitySensorScreenHelper.refresh(this) }
+            //Keep the legacy flag on so the access checklist stays complete; ForegroundService is the keep-alive now
             SettingUtils.enableCactus = true
-            run {
-                //注册广播监听器
-                registerReceiver(CactusReceiver(), IntentFilter().apply {
-                    addAction(Cactus.CACTUS_WORK)
-                    addAction(Cactus.CACTUS_STOP)
-                    addAction(Cactus.CACTUS_BACKGROUND)
-                    addAction(Cactus.CACTUS_FOREGROUND)
-                })
-                //设置通知栏点击事件
-                val activityIntent = Intent(this, MainActivity::class.java)
-                val flags = if (Build.VERSION.SDK_INT >= 30) PendingIntent.FLAG_IMMUTABLE else PendingIntent.FLAG_UPDATE_CURRENT
-                val pendingIntent = PendingIntent.getActivity(this, 0, activityIntent, flags)
-                cactus {
-                    setServiceId(FRONT_NOTIFY_ID) //服务Id
-                    setChannelId(ForegroundNotificationChannel.id()) //渠道Id
-                    setChannelName(AppLocale.localizedContext(applicationContext).getString(R.string.foreground_service_channel_name))
-                    setTitle(AppLocale.localizedContext(applicationContext).getString(R.string.app_name))
-                    setContent(SettingUtils.notifyContent)
-                    setSmallIcon(R.drawable.ic_forwarder)
-                    setLargeIcon(R.mipmap.ic_launcher)
-                    setPendingIntent(pendingIntent)
-                    //无声音乐
-                    if (SettingUtils.enablePlaySilenceMusic) {
-                        setMusicEnabled(true)
-                        setBackgroundMusicEnabled(true)
-                        setMusicId(R.raw.silence)
-                        //设置音乐间隔时间，时间间隔越长，越省电
-                        setMusicInterval(SettingUtils.musicInterval.toLong())
-                        isDebug(true)
-                    }
-                    //是否可以使用一像素，默认可以使用，只有在android p以下可以使用
-                    if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P && SettingUtils.enableOnePixelActivity) {
-                        setOnePixEnabled(true)
-                    }
-                    //崩溃是否可以重启用户界面
-                    setCrashRestartUIEnabled(true)
-                    addCallback({
-                        Log.d(TAG, "Cactus保活：onStop回调")
-                    }) {
-                        Log.d(TAG, "Cactus保活：doWork回调")
-                    }
-                    //切后台切换回调
-                    addBackgroundCallback {
-                        Log.d(TAG, if (it) "SmsForwarder 切换到后台运行" else "SmsForwarder 切换到前台运行")
-                    }
-                }
-            }
 
         } catch (e: Exception) {
             e.printStackTrace()
             Log.e(TAG, "onCreate: $e")
+        }
+    }
+
+    private fun runSafely(label: String, block: () -> Unit) {
+        try {
+            block()
+        } catch (e: Exception) {
+            Log.e(TAG, "$label failed: ${e.message}", e)
+        }
+    }
+
+    //Older builds scheduled Cactus receivers/jobs that throw SecurityException on Android 13+; cancel them before they run
+    private fun cancelLegacyCactusKeepAlive() {
+        try {
+            WorkManager.getInstance(this).cancelUniqueWork("com.gyf.cactus.workmanager.CactusWorker")
+        } catch (e: Exception) {
+            Log.w(TAG, "Cancelling legacy Cactus worker failed: ${e.message}")
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                val scheduler = getSystemService(Context.JOB_SCHEDULER_SERVICE) as? JobScheduler ?: return
+                for (job in scheduler.allPendingJobs) {
+                    if (job.service.flattenToString().contains("com.gyf.cactus.service.CactusJobService")) {
+                        scheduler.cancel(job.id)
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Cancelling legacy Cactus jobs failed: ${e.message}")
         }
     }
 
@@ -413,46 +382,11 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
 
     override fun onConfigurationChanged(newConfig: AndroidConfiguration) {
         super.onConfigurationChanged(newConfig)
-        val locale = newConfig.locales[0] ?: Locale.getDefault()
+        val locale = ConfigurationCompat.getLocales(newConfig).get(0) ?: Locale.getDefault()
         switchLanguage(locale)
     }
 
-    @SuppressLint("CheckResult")
-    override fun doWork(times: Int) {
-        Log.d(TAG, "doWork:$times")
-        mStatus.postValue(true)
-        val dateFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
-        dateFormat.timeZone = TimeZone.getTimeZone("GMT+00:00")
-        var oldTimer = CactusSave.timer
-        if (times == 1) {
-            CactusSave.lastTimer = oldTimer
-            CactusSave.endDate = CactusSave.date
-            oldTimer = 0L
-        }
-        mLastTimer.postValue(dateFormat.format(Date(CactusSave.lastTimer * 1000)))
-        mEndDate.postValue(CactusSave.endDate)
-        mDisposable = Observable.interval(1, TimeUnit.SECONDS).map {
-            oldTimer + it
-        }.subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread()).subscribe { aLong ->
-            CactusSave.timer = aLong
-            CactusSave.date = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).run {
-                format(Date())
-            }
-            mTimer.value = dateFormat.format(Date(aLong * 1000))
-        }
-    }
-
-    override fun onStop() {
-        Log.d(TAG, "onStop")
-        mStatus.postValue(false)
-        mDisposable?.apply {
-            if (!isDisposed) {
-                dispose()
-            }
-        }
-    }
-
-    //多语言切换时枚举常量自动切换语言
+    //Switch the localized tag maps when the app language changes
     private fun switchLanguage(newLocale: Locale) {
         isNeedSpaceBetweenWords = !newLocale.language.contains("zh")
 

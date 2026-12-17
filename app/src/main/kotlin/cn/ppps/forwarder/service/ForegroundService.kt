@@ -6,6 +6,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.graphics.Color
@@ -201,6 +202,22 @@ class ForegroundService : Service() {
 
     companion object {
         var isRunning = false
+
+        //Starts the service safely; Android 12+ can reject background starts and that must not crash the app
+        fun start(context: Context): Boolean {
+            return try {
+                val intent = Intent(context, ForegroundService::class.java).apply { action = ACTION_START }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    androidx.core.content.ContextCompat.startForegroundService(context, intent)
+                } else {
+                    context.startService(intent)
+                }
+                true
+            } catch (e: Exception) {
+                Log.w("ForegroundService", "Unable to start foreground service: ${e.message}")
+                false
+            }
+        }
     }
 
     override fun onCreate() {
@@ -264,10 +281,19 @@ class ForegroundService : Service() {
 
     private fun startForegroundService() {
         if (isRunning) return
-        isRunning = true
-
-        val notification = createNotification(SettingUtils.notifyContent)
-        startForeground(FRONT_NOTIFY_ID, notification)
+        try {
+            val notification = createNotification(SettingUtils.notifyContent)
+            startForeground(FRONT_NOTIFY_ID, notification)
+            isRunning = true
+        } catch (e: Exception) {
+            isRunning = false
+            handleException(e, "startForeground")
+            try {
+                stopSelf()
+            } catch (_: Exception) {
+            }
+            return
+        }
 
         try {
             //开关通知监听服务

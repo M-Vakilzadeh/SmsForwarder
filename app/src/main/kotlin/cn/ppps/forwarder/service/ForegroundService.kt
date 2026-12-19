@@ -203,6 +203,14 @@ class ForegroundService : Service() {
     companion object {
         var isRunning = false
 
+        /**
+         * A service started with startForegroundService() must call startForeground() promptly on
+         * API 26+; otherwise the system terminates the app (ForegroundServiceDidNotStartInTimeException
+         * on API 31+). Any start intent except ACTION_STOP has to promote the service to foreground.
+         */
+        fun needsForegroundPromotion(action: String?, running: Boolean): Boolean =
+            !running && action != ACTION_STOP
+
         //Starts the service safely; Android 12+ can reject background starts and that must not crash the app
         fun start(context: Context): Boolean {
             return try {
@@ -240,6 +248,9 @@ class ForegroundService : Service() {
 
         //纯客户端模式
         if (SettingUtils.enablePureClientMode) return START_NOT_STICKY
+
+        //startForegroundService() requires a matching startForeground() call for every start intent
+        if (needsForegroundPromotion(intent?.action, isRunning)) startForegroundService()
 
         if (intent != null) {
             when (intent.action) {

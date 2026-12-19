@@ -12,6 +12,7 @@
 
 - [حالت ساده چیست؟](#fa-what)
 - [راه‌اندازی اولیه](#fa-setup)
+- [چک‌لیست نصب دستی](#fa-install)
 - [دسترسی‌های لازم](#fa-access)
 - [تنظیم سرور و نام دستگاه](#fa-server)
 - [صفحه اصلی (تماس‌ها)](#fa-main)
@@ -52,6 +53,22 @@
    - حالت ساده فعال و Cactus (زنده نگه داشتن برنامه) روشن می‌شود و قفل برنامه خاموش می‌ماند.
 4. پیام **Setup complete** نمایش داده می‌شود و برنامه برای اعمال تنظیمات دوباره راه‌اندازی می‌شود.
 5. اگر این مرحله نیمه‌کاره رها شود، در اجرای بعدی دوباره پرسیده می‌شود. دستگاه‌هایی که قبلاً ارسال‌کننده دارند از این مرحله رد می‌شوند.
+
+<a id="fa-install"></a>
+## چک‌لیست نصب دستی
+
+فایل نصبی، یک APK `universal` است (هم پردازنده‌های ۳۲ بیتی و هم ۶۴ بیتی) و فقط باید از صفحه‌ی انتشار رسمی دانلود شود. اگر پیام `app not installed as package appears to be invalid` یا `App not installed` دیدید، این موارد را به ترتیب چک کنید:
+
+1. **دانلود کامل باشد:** حجم فایل حدود ۱۸ مگابایت است؛ اگر دانلود قطع شده دوباره دانلود کنید و در صورت درج `SHA-256` در صفحه‌ی انتشار، هش فایل را مقایسه کنید.
+2. **سامسونگ (One UI 6.1+):** Settings → Security and privacy → **Auto Blocker** را خاموش کنید (گزینه‌ی Block apps from unauthorized sources / App security check).
+3. **شیائومی / HyperOS / MIUI:** **Pure mode** را خاموش کنید؛ در Developer options، **MIUI optimization** و **Verify apps over USB** را خاموش کنید و گوشی را ریبوت کنید. برای نصب با کابل، **Install via USB** را فعال کنید.
+4. **مجوز نصب:** به همان برنامه‌ای که فایل را باز می‌کند (مرورگر، فایل منیجر، تلگرام) مجوز **نصب برنامه‌های ناشناخته / Install unknown apps** بدهید.
+5. **Play Protect:** اگر پیام Unverified app آمد، **Install anyway** را بزنید یا اسکن Play Protect را موقتاً خاموش کنید.
+6. **نسخه‌ی قبلی:** شناسه‌ی برنامه `cn.ppps.forwarder` است؛ وجود نسخه‌ی رسمی یا قدیمی با امضای متفاوت مانع نصب می‌شود. اول آن را حذف کنید (از تنظیمات خود برنامه بکاپ بگیرید).
+7. **فضای داخلی:** حدود ۲۰۰ مگابایت فضای آزاد داخلی لازم است؛ برنامه روی SD کارت نصب نمی‌شود.
+8. **Android 13+:** بعد از نصب، اطلاعات برنامه ← منوی سه‌نقطه ← **Allow restricted settings** را بزنید (بخش [دسترسی‌های لازم](#fa-access)).
+
+اگر بعد از نصب پیام `SmsForwarder keeps stopping` آمد، آخرین نسخه‌ی منتشرشده را نصب کنید؛ گزارش کرش در `Android/data/cn.ppps.forwarder/files/logs/` ذخیره می‌شود تا بررسی شود.
 
 <a id="fa-access"></a>
 ## دسترسی‌های لازم
@@ -191,6 +208,8 @@
 - **برنامه به حالت حرفه‌ای رفته و می‌خواهید برگردید:** از منوی کناری در حالت حرفه‌ای گزینه **Simple mode** را انتخاب کنید. با به‌روزرسانی بعدی هم خودکار به حالت ساده برمی‌گردد.
 - **محدودیت تنظیمات در Android 13+:** اگر در پنجره دسترسی‌ها گزینه **Restricted settings** قرمز است، به اطلاعات برنامه بروید، منوی سه‌نقطه را باز کنید و **Allow restricted settings** را بزنید.
 
+- **`app not installed` / `package appears to be invalid` یا `SmsForwarder keeps stopping`:** [چک‌لیست نصب دستی](#fa-install) را مرحله‌به‌مرحله انجام دهید و آخرین نسخه‌ی منتشرشده را نصب کنید؛ لاگ کرش در `Android/data/cn.ppps.forwarder/files/logs/` ذخیره می‌شود.
+
 <a id="fa-privacy"></a>
 ## حریم خصوصی
 
@@ -214,6 +233,7 @@ This page is the complete guide for the app in **Simple mode**, the default inte
 
 - [What is Simple mode?](#en-what)
 - [First-time setup](#en-setup)
+- [Installation checklist](#en-install)
 - [Required access](#en-access)
 - [Server and device settings](#en-server)
 - [Main screen (Calls)](#en-main)
@@ -254,6 +274,22 @@ On the first launch on a new device, the **Initial setup** dialog opens:
    - Simple mode and Cactus keep-alive are enabled and the app lock stays off.
 4. The **Setup complete** message is shown and the app restarts to apply the settings.
 5. If setup is abandoned halfway, it is asked again on the next launch. Devices that already have senders skip this step.
+
+<a id="en-install"></a>
+## Installation checklist
+
+The release is a single `universal` APK (works on both 32-bit and 64-bit phones) and should only be downloaded from the official releases page. If you see `app not installed as package appears to be invalid` or `App not installed`, check these in order:
+
+1. **Complete download:** the file is about 18 MB; re-download if truncated and compare its SHA-256 with the release digest when available.
+2. **Samsung (One UI 6.1+):** Settings → Security and privacy → turn off **Auto Blocker** (Block apps from unauthorized sources / App security check).
+3. **Xiaomi / HyperOS / MIUI:** turn off **Pure mode**; in Developer options turn off **MIUI optimization** and **Verify apps over USB**, then reboot. For cable installs enable **Install via USB**.
+4. **Install permission:** grant **Install unknown apps** to the app that opens the file (browser, file manager, Telegram).
+5. **Play Protect:** choose **Install anyway** on the Unverified app prompt, or temporarily disable Play Protect scanning.
+6. **Previous version:** the package id is `cn.ppps.forwarder`; an official or older build signed with a different key blocks installation, so uninstall it first (back up settings from inside the app).
+7. **Internal storage:** keep about 200 MB free; the app cannot be installed on an SD card.
+8. **Android 13+:** after installing, open App info → three-dot menu → **Allow restricted settings** (see [Required access](#en-access)).
+
+If `SmsForwarder keeps stopping` appears after installation, install the latest published release; crash reports are written to `Android/data/cn.ppps.forwarder/files/logs/`.
 
 <a id="en-access"></a>
 ## Required access
@@ -392,6 +428,8 @@ In Simple mode, the **About** screen contains:
 - **App stops in the background:** turn off battery optimization, enable Autostart, and make sure Cactus keep-alive is on.
 - **App is in expert mode and you want to return:** choose **Simple mode** in the expert-mode side menu. The next app update also returns to Simple mode automatically.
 - **Restricted settings on Android 13+:** if **Restricted settings** is red in the access dialog, open App info, tap the three-dot menu, and choose **Allow restricted settings**.
+
+- **`app not installed` / `package appears to be invalid` or `SmsForwarder keeps stopping`:** follow the [Installation checklist](#en-install) step by step and install the latest published release; crash reports are saved under `Android/data/cn.ppps.forwarder/files/logs/`.
 
 <a id="en-privacy"></a>
 ## Privacy

@@ -10,7 +10,7 @@ data class ReleaseInfo(
     val sizeBytes: Long,
 )
 
-//解析 GitHub Releases API（/releases/latest）并比较版本号，纯函数，便于单测
+//Parses the GitHub Releases API (/releases/latest) and compares versions; pure functions, easy to unit test
 object GithubRelease {
 
     const val LATEST_URL = "https://api.github.com/repos/M-Vakilzadeh/SmsForwarder/releases/latest"
@@ -18,9 +18,10 @@ object GithubRelease {
 
     /**
      * Returns null for drafts, pre-releases, releases without an APK, or unparsable JSON.
-     * With several APKs, prefers the one for the installed ABI (first digit of versionCode, see abiCodes in build.gradle):
-     * per-ABI builds are 2xxxxx-5xxxxx, so installing universal (1xxxxx) over them is rejected as a downgrade.
-     * Falls back to universal (all ABIs) when there is no match or installedVersionCode is unknown.
+     * APKs whose versionCode is not greater than the installed one are skipped: Android rejects them as
+     * INSTALL_FAILED_VERSION_DOWNGRADE. The first versionCode digit is the ABI (see abiCodes in build.gradle);
+     * universal builds are 9xxxxx and therefore outrank every per-ABI build (2xxxxx-5xxxxx) and every old universal.
+     * Among the remaining APKs, prefers the installed ABI, then universal (all ABIs), then the first.
      */
     fun parseLatest(json: String, installedVersionCode: Int = 0): ReleaseInfo? {
         return try {
@@ -31,10 +32,14 @@ object GithubRelease {
             val apks = obj.getAsJsonArray("assets")?.mapNotNull { it.asJsonObject }
                 ?.filter { it.get("name")?.asString?.endsWith(".apk", ignoreCase = true) == true }
                 .orEmpty()
+            val candidates = apks.filter {
+                installedVersionCode <= 0 ||
+                    (versionCodeOf(it.get("name").asString) ?: 0) > installedVersionCode
+            }
             val installedAbi = installedVersionCode / 100_000
-            val asset = apks.firstOrNull { installedAbi > 0 && abiPrefix(it.get("name").asString) == installedAbi }
-                ?: apks.firstOrNull { it.get("name").asString.contains("universal", ignoreCase = true) }
-                ?: apks.firstOrNull() ?: return null
+            val asset = candidates.firstOrNull { installedAbi > 0 && abiPrefix(it.get("name").asString) == installedAbi }
+                ?: candidates.firstOrNull { it.get("name").asString.contains("universal", ignoreCase = true) }
+                ?: candidates.firstOrNull() ?: return null
 
             ReleaseInfo(
                 tag = tag,
@@ -47,9 +52,12 @@ object GithubRelease {
         }
     }
 
-    //File names look like SmsF_3.5.0.260921_300055_arm64-v8a_release.apk; returns the first digit of the versionCode, or null
+    //File names look like SmsF_3.5.0.260921_300055_arm64-v8a_release.apk; returns the versionCode token
+    fun versionCodeOf(fileName: String): Int? = fileName.split("_").getOrNull(2)?.toIntOrNull()
+
+    //Returns the first digit of the versionCode (the ABI bucket), or null
     fun abiPrefix(fileName: String): Int? {
-        val code = fileName.split("_").getOrNull(2)?.toIntOrNull() ?: return null
+        val code = versionCodeOf(fileName) ?: return null
         return (code / 100_000).takeIf { it > 0 }
     }
 

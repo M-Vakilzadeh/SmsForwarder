@@ -27,29 +27,62 @@ class GithubReleaseTest {
         assertEquals(19529195L, info.sizeBytes)
     }
 
-    //A per-ABI install (first versionCode digit = ABI) must get the same ABI: universal 1xxxxx < 3xxxxx is rejected as a downgrade
+    //A per-ABI install (first versionCode digit = ABI) must get the same ABI when that APK is newer
     @Test
     fun parse_picksApkMatchingInstalledAbi() {
-        val info = GithubRelease.parseLatest(release(), installedVersionCode = 300055)!!
+        val info = GithubRelease.parseLatest(release(), installedVersionCode = 300054)!!
         assertEquals("https://x/arm64.apk", info.downloadUrl)
         assertEquals(16775242L, info.sizeBytes)
     }
 
     @Test
     fun parse_universalInstalled_staysUniversal() {
-        assertEquals("https://x/universal.apk", GithubRelease.parseLatest(release(), installedVersionCode = 100055)!!.downloadUrl)
+        assertEquals("https://x/universal.apk", GithubRelease.parseLatest(release(), installedVersionCode = 100054)!!.downloadUrl)
     }
 
     @Test
     fun parse_abiNotPublished_fallsBackToUniversal() {
-        assertEquals("https://x/universal.apk", GithubRelease.parseLatest(release(), installedVersionCode = 200055)!!.downloadUrl)
+        val assets = """{"name":"SmsF_3.5.26.261219_900076_universal_release.apk","size":18000000,"browser_download_url":"https://x/new-universal.apk"}"""
+        assertEquals("https://x/new-universal.apk", GithubRelease.parseLatest(release(assets = assets), installedVersionCode = 200055)!!.downloadUrl)
+    }
+
+    //A universal build (9xxxxx) outranks every per-ABI code, so an old per-ABI install can always update
+    @Test
+    fun parse_universalApkIsNotADowngradeForPerAbiInstall() {
+        val assets = """{"name":"SmsF_3.5.26.261219_900076_universal_release.apk","size":18000000,"browser_download_url":"https://x/new-universal.apk"}"""
+        assertEquals("https://x/new-universal.apk", GithubRelease.parseLatest(release(assets = assets), installedVersionCode = 500057)!!.downloadUrl)
+    }
+
+    //An ABI match older than the installed build must be skipped instead of offered as an update
+    @Test
+    fun parse_skipsAbiMatchThatIsVersionDowngrade() {
+        val assets = """
+            {"name":"SmsF_3.5.0.260921_300055_arm64-v8a_release.apk","size":16775242,"browser_download_url":"https://x/arm64.apk"},
+            {"name":"SmsF_3.5.26.261219_900076_universal_release.apk","size":18000000,"browser_download_url":"https://x/new-universal.apk"}
+        """
+        assertEquals("https://x/new-universal.apk", GithubRelease.parseLatest(release(assets = assets), installedVersionCode = 300057)!!.downloadUrl)
+    }
+
+    //A release whose only APK is older than the installed build must not open the installer
+    @Test
+    fun parse_noUpdateWhenEveryApkIsADowngrade() {
+        val assets = """{"name":"SmsF_3.5.25.261219_900075_universal_release.apk","size":18000000,"browser_download_url":"https://x/universal.apk"}"""
+        assertNull(GithubRelease.parseLatest(release(assets = assets), installedVersionCode = 900076))
     }
 
     @Test
     fun abiPrefix_readsVersionCodeFromFileName() {
         assertEquals(3, GithubRelease.abiPrefix("SmsF_3.5.0.260921_300055_arm64-v8a_release.apk"))
         assertEquals(1, GithubRelease.abiPrefix("SmsF_3.5.0.260921_100055_universal_release.apk"))
+        assertEquals(9, GithubRelease.abiPrefix("SmsF_3.5.26.261219_900076_universal_release.apk"))
         assertNull(GithubRelease.abiPrefix("b.apk"))
+    }
+
+    @Test
+    fun versionCodeOf_readsFullCodeFromFileName() {
+        assertEquals(900076, GithubRelease.versionCodeOf("SmsF_3.5.26.261219_900076_universal_release.apk"))
+        assertEquals(300055, GithubRelease.versionCodeOf("SmsF_3.5.0.260921_300055_arm64-v8a_release.apk"))
+        assertNull(GithubRelease.versionCodeOf("b.apk"))
     }
 
     @Test

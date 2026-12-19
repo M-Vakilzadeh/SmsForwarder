@@ -188,7 +188,9 @@ android {
             universalApk true
         }
     }
-    def abiCodes = ['universal': 1, 'armeabi-v7a': 2, 'arm64-v8a': 3, 'x86': 4, 'x86_64': 5]
+    //The ABI prefix must keep universal (9xxxxx) above every per-ABI prefix (2xxxxx-5xxxxx) and above
+    //old universal builds (1xxxxx), otherwise installing universal over them fails as a version downgrade.
+    def abiCodes = ['armeabi-v7a': 2, 'arm64-v8a': 3, 'x86': 4, 'x86_64': 5, 'universal': 9]
     packagingOptions {
         //去除FrpcLib的so，用时下载并动态加载
         if (excludeFrpclib.toBoolean()) {

@@ -250,7 +250,10 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
                         LocalCallStatus(
                             it.msg.from,
                             it.msg.callDateLong,
-                            CallHistory.statusOf(it.logsList.map { log -> log.forwardStatus })
+                            CallHistory.statusOf(
+                                it.logsList.map { log -> log.forwardStatus },
+                                it.msg.callSynced,
+                            )
                         )
                     }
                     val completeMonths = SaleCallMonths.verifiedMonths(

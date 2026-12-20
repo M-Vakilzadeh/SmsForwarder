@@ -69,7 +69,11 @@ class DailyForwardWorker(context: Context, params: WorkerParameters) : Coroutine
         //Skip calls that already have a local record (queued in real time or by an earlier sync/batch).
         //Their logs are retried by the sweep, so re-queueing them here would duplicate the request.
         val local = Core.msg.getCallMessagesSince(windowStart).map {
-            LocalCallStatus(it.msg.from, it.msg.callDateLong, CallHistory.statusOf(it.logsList.map { log -> log.forwardStatus }))
+            LocalCallStatus(
+                it.msg.from,
+                it.msg.callDateLong,
+                CallHistory.statusOf(it.logsList.map { log -> log.forwardStatus }, it.msg.callSynced),
+            )
         }
         val enabledTypes = mutableSetOf<Int>()
         if (SettingUtils.enablePhone) {

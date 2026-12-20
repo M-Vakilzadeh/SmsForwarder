@@ -54,6 +54,9 @@ interface MsgDao {
     @Query("SELECT count(*) FROM Msg WHERE type='call' AND `from`=:from AND call_date_long=:date")
     fun countCall(from: String, date: Long): Int
 
+    @Query("UPDATE Msg SET call_synced=1 WHERE type='call' AND `from`=:from AND call_date_long=:date")
+    suspend fun markCallSynced(from: String, date: Long): Int
+
     //Atomic check+insert: two workers for the same call cannot both create a record
     @Transaction
     suspend fun insertCallOnce(msg: Msg): Long {

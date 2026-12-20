@@ -137,16 +137,16 @@ object SaleCallSync {
         )
     }
 
-    /**
-     * Returns the local calls (in original order) that have no matching row on the server.
-     * Identical local duplicates are matched as a multiset against the server rows.
-     */
-    fun findMissingCalls(calls: List<CallInfo>, serverRows: List<SaleCallLogRow>): List<CallInfo> {
+    private fun partitionCalls(
+        calls: List<CallInfo>,
+        serverRows: List<SaleCallLogRow>,
+    ): Pair<List<CallInfo>, List<CallInfo>> {
         val counts = HashMap<String, Int>()
         for (row in serverRows) {
             val key = matchKey(row.number, row.pdate, row.time)
             counts[key] = (counts[key] ?: 0) + 1
         }
+        val present = ArrayList<CallInfo>()
         val missing = ArrayList<CallInfo>()
         for (call in calls) {
             if (call.dateLong <= 0L || call.type !in 1..3) continue
@@ -154,12 +154,24 @@ object SaleCallSync {
             val remaining = counts[key] ?: 0
             if (remaining > 0) {
                 counts[key] = remaining - 1
+                present.add(call)
             } else {
                 missing.add(call)
             }
         }
-        return missing
+        return present to missing
     }
+
+    /** Local calls already stored on the server, in original order and matched as a multiset. */
+    fun findPresentCalls(calls: List<CallInfo>, serverRows: List<SaleCallLogRow>): List<CallInfo> =
+        partitionCalls(calls, serverRows).first
+
+    /**
+     * Returns the local calls (in original order) that have no matching row on the server.
+     * Identical local duplicates are matched as a multiset against the server rows.
+     */
+    fun findMissingCalls(calls: List<CallInfo>, serverRows: List<SaleCallLogRow>): List<CallInfo> =
+        partitionCalls(calls, serverRows).second
 
     /**
      * Returns one result per local ended call, keyed by base key + occurrence. True means a

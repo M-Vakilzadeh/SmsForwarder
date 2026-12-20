@@ -32,6 +32,12 @@ class CallHistoryTest {
     }
 
     @Test
+    fun statusOfTreatsBatchSyncedCallsAsSentWithoutLocalLogs() {
+        assertEquals(CallHistory.SENT, CallHistory.statusOf(emptyList(), callSynced = true))
+        assertEquals(CallHistory.SENT, CallHistory.statusOf(listOf(CallHistory.FAILED), callSynced = true))
+    }
+
+    @Test
     fun newestCallsComeFirstAndLocalStatusIsAttached() {
         val older = call("09120000001", 2026, 12, 12)
         val newer = call("09120000002", 2026, 12, 14)

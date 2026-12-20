@@ -215,6 +215,25 @@ class SaleCallSyncTest {
     }
 
     @Test
+    fun findPresentCalls_returnsCallsAlreadyOnServerAndRespectsDuplicates() {
+        val millis = millisAt(2026, 12, 16, 9, 5, 7)
+        val first = call("+989120000001", millis)
+        val duplicate = call("09120000001", millis)
+        val missing = call("09120000002", millis + 1000)
+        val rows = listOf(
+            SaleCallLogRow(
+                number = "09120000001",
+                pdate = JalaliDate.key(millis),
+                time = "09:05:07",
+            )
+        )
+
+        val present = SaleCallSync.findPresentCalls(listOf(first, duplicate, missing), rows)
+
+        assertEquals(listOf(first), present)
+    }
+
+    @Test
     fun findMissingCalls_returnsLocalCallsNotPresentOnServer() {
         val millisOne = millisAt(2026, 12, 16, 9, 5, 7)
         val millisTwo = millisAt(2026, 12, 16, 10, 6, 8)

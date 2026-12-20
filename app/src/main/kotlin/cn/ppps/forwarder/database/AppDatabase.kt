@@ -28,7 +28,7 @@ import cn.ppps.forwarder.utils.TAG_LIST
 @Database(
     entities = [Frpc::class, Msg::class, Logs::class, Rule::class, Sender::class, Task::class],
     views = [LogsDetail::class],
-    version = 23,
+    version = 24,
     exportSchema = false
 )
 @TypeConverters(ConvertersDate::class)
@@ -114,6 +114,7 @@ custom_domains = smsf.demo.com
                     MIGRATION_20_21,
                     MIGRATION_21_22,
                     MIGRATION_22_23,
+                    MIGRATION_23_24,
                 )
 
             /*if (BuildConfig.DEBUG) {
@@ -483,6 +484,13 @@ CREATE TABLE "Task" (
         private val MIGRATION_22_23 = object : Migration(22, 23) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL("Alter table Msg add column ring_seconds INTEGER NOT NULL DEFAULT 0 ")
+            }
+        }
+
+        //Msg adds the server-synced flag
+        private val MIGRATION_23_24 = object : Migration(23, 24) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("Alter table Msg add column call_synced INTEGER NOT NULL DEFAULT 0 ")
             }
         }
 

@@ -95,6 +95,8 @@ object SaleCallBatchSync {
                     return Outcome.Failure(result.reason, result.retryable)
                 }
                 is SaleCallLogsApi.FetchResult.Success -> {
+                    val present = SaleCallSync.findPresentCalls(calls, result.rows)
+                    markExistingSynced(present)
                     val missing = SaleCallSync.findMissingCalls(calls, result.rows)
                     val status = if (missing.isEmpty()) SaleCallMonths.STATUS_COMPLETE else SaleCallMonths.STATUS_INCOMPLETE
                     stored[month] = MonthSyncRecord(
@@ -227,6 +229,13 @@ object SaleCallBatchSync {
         SettingUtils.callSyncMonthStatus = SaleCallMonths.encode(records)
     }
 
+    //Calls already confirmed on the server keep their existing local rows, now marked synced
+    private suspend fun markExistingSynced(calls: List<CallInfo>) {
+        for (call in calls) {
+            Core.msg.markCallSynced(call.number, call.dateLong)
+        }
+    }
+
     private suspend fun markLocalSynced(calls: List<CallInfo>) {
         for (call in calls) {
             val simInfo = when (call.simId) {
@@ -247,8 +256,10 @@ object SaleCallBatchSync {
             ).also {
                 it.callDuration = call.duration
                 it.callDateLong = call.dateLong
+                it.callSynced = true
             }
             Core.msg.insertCallOnce(msg)
+            Core.msg.markCallSynced(call.number, call.dateLong)
             Core.logs.markCallLogsSent(call.number, call.dateLong, "batch sync")
         }
     }

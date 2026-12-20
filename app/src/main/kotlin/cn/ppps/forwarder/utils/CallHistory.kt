@@ -29,8 +29,9 @@ object CallHistory {
         return NO_RECORD
     }
 
-    /** Worst-to-best result of all delivery attempts of one call. */
-    fun statusOf(logStatuses: List<Int>): Int {
+    /** Best result of all delivery attempts; a batch-synced call counts as sent without local logs. */
+    fun statusOf(logStatuses: List<Int>, callSynced: Boolean = false): Int {
+        if (callSynced) return SENT
         var status = NO_RECORD
         for (logStatus in logStatuses) status = mergeStatus(status, logStatus)
         return if (status == NO_RECORD) FAILED else status

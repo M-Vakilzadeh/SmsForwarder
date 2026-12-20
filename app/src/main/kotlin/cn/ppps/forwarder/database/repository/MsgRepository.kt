@@ -24,4 +24,7 @@ class MsgRepository(private val msgDao: MsgDao) {
 
     fun hasCall(from: String, date: Long): Boolean = msgDao.countCall(from, date) > 0
 
+    @WorkerThread
+    suspend fun markCallSynced(from: String, date: Long): Int = msgDao.markCallSynced(from, date)
+
 }

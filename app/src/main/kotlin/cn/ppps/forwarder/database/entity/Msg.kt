@@ -34,6 +34,8 @@ data class Msg(
     @ColumnInfo(name = "call_date_long", defaultValue = "0") var callDateLong: Long = 0L,
     @ColumnInfo(name = "call_log_missing", defaultValue = "0") var callLogMissing: Boolean = false,
     @ColumnInfo(name = "ring_seconds", defaultValue = "0") var ringSeconds: Int = 0,
+    //True when the server batch/check confirmed this call exists, even without a local sender log
+    @ColumnInfo(name = "call_synced", defaultValue = "0") var callSynced: Boolean = false,
 ): Parcelable {
 
     val simImageId: Int

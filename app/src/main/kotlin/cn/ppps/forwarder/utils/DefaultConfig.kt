@@ -72,15 +72,16 @@ object DefaultConfig {
      * Imports the bundled config and sets the device name. Runs on a worker thread; onResult(success, errorMessage)
      * is called on the main thread. The config ships with the app, so compareVersion is skipped.
      */
-    fun apply(context: Context, baseUrl: String, deviceName: String, onResult: (Boolean, String?) -> Unit) {
+    fun apply(context: Context, baseUrl: String, deviceName: String, expertPhone: String, onResult: (Boolean, String?) -> Unit) {
         val appContext = context.applicationContext
         Thread {
             var err: String? = null
             try {
                 val template = appContext.assets.open(ASSET).bufferedReader().use { it.readText() }
                 HttpServerUtils.restoreSettings(parse(applyBaseUrl(template, baseUrl)))
-                //restoreSettings keeps the old device name; overwrite it with the one the user entered
+                //restoreSettings keeps the old device name/phone; overwrite them with the values the user entered
                 SettingUtils.extraDeviceMark = deviceName
+                SettingUtils.expertPhone = expertPhone
                 if (!APP_LOCK_ON_IMPORT) AppLockUtils.clear()
                 //Required on every install: simple UI by default and Cactus keep-alive on
                 SettingUtils.simpleMode = SimpleMode.DEFAULT

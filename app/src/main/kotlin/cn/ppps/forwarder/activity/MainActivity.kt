@@ -55,6 +55,7 @@ import cn.ppps.forwarder.utils.DefaultConfig
 import cn.ppps.forwarder.utils.CALL_NOTE_DISPLAY_POPUP
 import cn.ppps.forwarder.utils.CallPermissionPolicy
 import cn.ppps.forwarder.utils.DrawerMenu
+import cn.ppps.forwarder.utils.ServerSetup
 import cn.ppps.forwarder.utils.SettingUtils
 import cn.ppps.forwarder.utils.XToastUtils
 import cn.ppps.forwarder.utils.sdkinit.XUpdateInit
@@ -309,17 +310,41 @@ class MainActivity : BaseActivity<ActivityMainBinding?>(), DrawerAdapter.OnItemS
             .content(R.string.default_config_device_name_content)
             .inputType(InputType.TYPE_CLASS_TEXT)
             .input(getString(R.string.default_config_device_name_hint), SettingUtils.extraDeviceMark, false) { _: MaterialDialog?, input: CharSequence? ->
-                val name = input?.toString()?.trim() ?: ""
-                if (name.isEmpty()) askDeviceName(baseUrl) else applyDefaultConfig(baseUrl, name)
+                val name = ServerSetup.validName(input?.toString() ?: "")
+                if (name == null) {
+                    XToastUtils.error(R.string.name_must_be_persian)
+                    askDeviceName(baseUrl)
+                } else {
+                    askPhone(baseUrl, name)
+                }
             }
-            .positiveText(R.string.confirm)
+            .positiveText(R.string.default_config_next)
             .cancelable(false)
             .show()
     }
 
-    private fun applyDefaultConfig(baseUrl: String, deviceName: String) {
+    private fun askPhone(baseUrl: String, deviceName: String) {
+        MaterialDialog.Builder(this)
+            .title(R.string.default_config_title)
+            .content(R.string.default_config_phone_content)
+            .inputType(InputType.TYPE_CLASS_PHONE)
+            .input(getString(R.string.default_config_phone_hint), SettingUtils.expertPhone, false) { _: MaterialDialog?, input: CharSequence? ->
+                val phone = ServerSetup.validPhone(input?.toString() ?: "")
+                if (phone == null) {
+                    XToastUtils.error(R.string.invalid_phone_number)
+                    askPhone(baseUrl, deviceName)
+                } else {
+                    applyDefaultConfig(baseUrl, deviceName, phone)
+                }
+            }
+            .positiveText(R.string.default_config_next)
+            .cancelable(false)
+            .show()
+    }
+
+    private fun applyDefaultConfig(baseUrl: String, deviceName: String, expertPhone: String) {
         XToastUtils.toast(getString(R.string.default_config_applying))
-        DefaultConfig.apply(this, baseUrl, deviceName) { ok: Boolean, msg: String? ->
+        DefaultConfig.apply(this, baseUrl, deviceName, expertPhone) { ok: Boolean, msg: String? ->
             if (ok) {
                 MaterialDialog.Builder(this)
                     .title(R.string.default_config_title)

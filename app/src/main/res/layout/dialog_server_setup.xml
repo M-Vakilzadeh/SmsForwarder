@@ -20,6 +20,19 @@
         app:met_maxCharacters="40" />
 
     <com.xuexiang.xui.widget.edittext.materialedittext.MaterialEditText
+        android:id="@+id/et_expert_phone"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:hint="@string/expert_phone_hint"
+        android:inputType="phone"
+        android:textColor="#212121"
+        android:textDirection="ltr"
+        android:textAlignment="viewStart"
+        app:met_allowEmpty="false"
+        app:met_maxCharacters="20" />
+
+    <com.xuexiang.xui.widget.edittext.materialedittext.MaterialEditText
         android:id="@+id/et_base_url"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

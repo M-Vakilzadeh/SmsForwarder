@@ -107,6 +107,7 @@ object HeartbeatReporter {
 
         return mapOf(
             "device_mark" to SettingUtils.extraDeviceMark,
+            "expert_phone" to SettingUtils.expertPhone,
             "app_version" to AppUtils.getAppVersionName(),
             "android_version" to Build.VERSION.RELEASE,
             "android_sdk" to Build.VERSION.SDK_INT,

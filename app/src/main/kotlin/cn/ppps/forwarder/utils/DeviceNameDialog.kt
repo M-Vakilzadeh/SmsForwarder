@@ -8,35 +8,48 @@ import com.xuexiang.xui.widget.dialog.materialdialog.DialogAction
 import com.xuexiang.xui.widget.dialog.materialdialog.MaterialDialog
 
 /**
- * Dedicated editor for the device name shown in the simple header.
- * It changes only the name and leaves the server address untouched.
+ * Dedicated editor for the Persian name and phone number shown in the simple header.
+ * It changes only the name/phone and leaves the server address untouched.
+ * When [required] is true the dialog cannot be cancelled, so a user with a non-Persian
+ * saved name or a missing phone must fix it before using the app.
  */
 object DeviceNameDialog {
 
-    fun show(activity: Activity, onSaved: (() -> Unit)? = null) {
+    fun show(activity: Activity, required: Boolean = false, onSaved: (() -> Unit)? = null) {
         if (activity.isFinishing) return
 
         val binding = DialogDeviceNameBinding.inflate(LayoutInflater.from(activity))
         binding.etDeviceName.setText(SettingUtils.extraDeviceMark)
+        binding.etExpertPhone.setText(SettingUtils.expertPhone)
 
-        MaterialDialog.Builder(activity)
+        val builder = MaterialDialog.Builder(activity)
             .title(R.string.device_name)
             .customView(binding.root, false)
             .positiveText(R.string.save)
-            .negativeText(R.string.cancel)
             .autoDismiss(false)
+            .cancelable(!required)
             .onPositive { dialog: MaterialDialog?, _: DialogAction? ->
                 val name = ServerSetup.validName(binding.etDeviceName.text.toString())
                 if (name == null) {
-                    XToastUtils.error(R.string.server_setup_empty_name)
+                    binding.etDeviceName.error = activity.getString(R.string.name_must_be_persian)
+                    XToastUtils.error(R.string.name_must_be_persian)
                     return@onPositive
                 }
-                ServerSetup.rename(name)
+                val phone = ServerSetup.validPhone(binding.etExpertPhone.text.toString())
+                if (phone == null) {
+                    binding.etExpertPhone.error = activity.getString(R.string.invalid_phone_number)
+                    XToastUtils.error(R.string.invalid_phone_number)
+                    return@onPositive
+                }
+                if (!ServerSetup.rename(name, phone)) return@onPositive
                 dialog?.dismiss()
                 XToastUtils.success(R.string.device_name_saved)
                 onSaved?.invoke()
             }
-            .onNegative { dialog: MaterialDialog?, _: DialogAction? -> dialog?.dismiss() }
-            .show()
+        if (!required) {
+            builder.negativeText(R.string.cancel)
+                .onNegative { dialog: MaterialDialog?, _: DialogAction? -> dialog?.dismiss() }
+        }
+        builder.show()
     }
 }

@@ -302,8 +302,9 @@ class SaleCallSyncTest {
             duration = 0,
             ringWait = 12,
         )
-        val body = SaleCallLogsApi.buildBatchRequestBody("علی", listOf(row))
+        val body = SaleCallLogsApi.buildBatchRequestBody("علی", listOf(row), "09123456789")
         assertTrue(body.contains("\"user\":\"علی\""))
+        assertTrue(body.contains("\"expert_phone\":\"09123456789\""))
         assertTrue(body.contains("\"call_type\":\"از دست‌ رفته\""))
         assertTrue(body.contains("\"ring_wait\":12"))
 

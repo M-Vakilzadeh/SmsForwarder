@@ -11,6 +11,7 @@
     <string name="insert_tag_receive_time">زمان دریافت</string>
     <string name="insert_tag_current_time">زمان کنونی</string>
     <string name="insert_tag_device_name">نام دستگاه</string>
+    <string name="insert_tag_phone_number">شماره تلفن</string>
     <string name="insert_tag_app_version">نسخه SmsF</string>
     <string name="insert_tag_call_type">نوع تماس</string>
     <string name="insert_tag_call_duration">مدت تماس</string>
@@ -315,7 +316,7 @@
     <string name="SmsMobilesTips">نکته:\n۱. با ; جدا شوند، مثلاً 15888888888;19999999999\n۲. می‌توانید از برچسب `{{FROM}}` برای پاسخ خودکار پیامک استفاده کنید (سناریوی پیامک/تماس)</string>
     <string name="OnlyNoNetwork">فقط هنگام نبود شبکه فعال شود</string>
     <string name="notify_content_label">اعلان</string>
-    <string name="device_name">نام دستگاه</string>
+    <string name="device_name">نام و شماره تلفن</string>
     <string name="sim_sub_id">شناسه سیم‌کارت</string>
     <string name="sim1_remark">شناسه/برچسب سیم‌کارت ۱</string>
     <string name="sim2_remark">شناسه/برچسب سیم‌کارت ۲</string>
@@ -1198,8 +1199,10 @@
     <string name="default_config_title">راه‌اندازی اولیه</string>
     <string name="default_config_base_url_content">نشانی پایه سرور را وارد کنید. همه نشانی‌های webhook از آن ساخته می‌شوند.</string>
     <string name="default_config_base_url_hint">نشانی پایه، مثلاً https://example.com</string>
-    <string name="default_config_device_name_content">نام این دستگاه را وارد کنید (با هر رکورد ارسال می‌شود).</string>
-    <string name="default_config_device_name_hint">نام دستگاه</string>
+    <string name="default_config_device_name_content">نام و نام خانوادگی خود را با حروف فارسی وارد کنید (با هر رکورد ارسال می‌شود).</string>
+    <string name="default_config_device_name_hint">نام و نام خانوادگی (فارسی)</string>
+    <string name="default_config_phone_content">شماره تلفن همراه خود را وارد کنید؛ نام رسمی کارشناس از روی آن خوانده می‌شود.</string>
+    <string name="default_config_phone_hint">شماره تلفن (مثلاً ۰۹۱۲۱۲۳۴۵۶۷)</string>
     <string name="default_config_invalid_url">نشانی نامعتبر است، لطفاً دوباره تلاش کنید</string>
     <string name="default_config_applying">در حال اعمال تنظیمات…</string>
     <string name="default_config_failed">راه‌اندازی اولیه ناموفق بود: </string>
@@ -1215,9 +1218,15 @@
     <string name="server_setup_edit">ویرایش</string>
     <string name="server_setup_saved">تنظیمات سرور ذخیره شد</string>
     <string name="server_setup_empty_name">نام دستگاه نمی‌تواند خالی باشد</string>
-    <string name="device_name_edit">تغییر نام دستگاه</string>
-    <string name="device_name_saved">نام دستگاه ذخیره شد</string>
+    <string name="name_must_be_persian">نام را فقط با حروف فارسی وارد کنید</string>
+    <string name="invalid_phone_number">شماره تلفن همراه معتبر وارد کنید، مثلاً ۰۹۱۲۱۲۳۴۵۶۷</string>
+    <string name="expert_phone">شماره تلفن</string>
+    <string name="expert_phone_hint">شماره تلفن (مثلاً ۰۹۱۲۱۲۳۴۵۶۷)</string>
+    <string name="expert_phone_label">شماره تلفن: </string>
+    <string name="device_name_edit">تغییر نام و شماره تلفن</string>
+    <string name="device_name_saved">نام و شماره تلفن ذخیره شد</string>
     <string name="simple_base_url">سرور: %1$s</string>
+    <string name="simple_phone">شماره تلفن: %1$s</string>
     <string name="simple_not_configured">تنظیم نشده</string>
     <string name="simple_sync_now">همگام‌سازی کن</string>
     <string name="simple_syncing">در حال همگام‌سازی…</string>

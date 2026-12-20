@@ -14,6 +14,7 @@ import cn.ppps.forwarder.utils.Log
 import cn.ppps.forwarder.utils.PhoneUtils
 import cn.ppps.forwarder.utils.SettingUtils
 import cn.ppps.forwarder.utils.SettingUtils.Companion.enableSmsTemplate
+import cn.ppps.forwarder.utils.SettingUtils.Companion.expertPhone
 import cn.ppps.forwarder.utils.SettingUtils.Companion.extraDeviceMark
 import cn.ppps.forwarder.utils.SettingUtils.Companion.smsTemplate
 import cn.ppps.forwarder.utils.task.TaskUtils
@@ -71,6 +72,8 @@ data class MsgInfo(
                 (if (type == "call" && CallTiming.showRingWait(callType, ringSeconds))
                     payloadString(R.string.ring_wait_label) + payloadString(R.string.tag_ring_seconds) + "s\n" else "") +
                 payloadString(R.string.tag_receive_time) + "\n" +
+                (if (type == "call" && expertPhone.trim().isNotEmpty())
+                    payloadString(R.string.expert_phone_label) + payloadString(R.string.tag_phone_number) + "\n" else "") +
                 payloadString(R.string.tag_device_name)
 
         //优先取转发规则的自定义模板，留空则取全局设置
@@ -115,6 +118,7 @@ data class MsgInfo(
                 encoderName
             )
             .replaceTag(payloadString(R.string.tag_device_name), extraDeviceMark.trim(), encoderName)
+            .replaceTag(payloadString(R.string.tag_phone_number), expertPhone.trim(), encoderName)
             .replaceTag(payloadString(R.string.tag_app_version), AppUtils.getAppVersionName(), encoderName)
             .replaceTag(
                 payloadString(R.string.tag_call_type),

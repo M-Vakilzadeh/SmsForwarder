@@ -41,6 +41,7 @@ import cn.ppps.forwarder.utils.SaleCallMonths
 import cn.ppps.forwarder.utils.SaleCallSync
 import cn.ppps.forwarder.utils.SaleCallSyncProgressStore
 import cn.ppps.forwarder.utils.ServerInfo
+import cn.ppps.forwarder.utils.ServerSetup
 import cn.ppps.forwarder.utils.SettingUtils
 import cn.ppps.forwarder.utils.SimpleCall
 import cn.ppps.forwarder.utils.SyncThrottle
@@ -74,6 +75,7 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
     private var serverCheck = ServerCheckState()
     private var serverCheckToken = 0
     private var serverCheckJob: Job? = null
+    private var profilePromptVisible = false
     private val refreshHandler = Handler(Looper.getMainLooper())
     private val refreshRunnable = object : Runnable {
         override fun run() {
@@ -135,6 +137,7 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
         renderHeader()
         renderMonths()
         loadCalls()
+        ensureValidProfile()
         //Delivery state changes in background workers; keep the list status fresh while visible
         refreshHandler.removeCallbacks(refreshRunnable)
         refreshHandler.postDelayed(refreshRunnable, REFRESH_INTERVAL_MS)
@@ -164,6 +167,24 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
     private fun showDeviceNameDialog() {
         DeviceNameDialog.show(requireActivity()) {
             if (binding != null) renderHeader()
+        }
+    }
+
+    //An updated or fresh install must not keep a Latin/blank name or a missing phone number
+    private fun ensureValidProfile() {
+        if (profilePromptVisible || binding == null) return
+        val nameInvalid = ServerSetup.validName(SettingUtils.extraDeviceMark) == null
+        val phoneInvalid = ServerSetup.validPhone(SettingUtils.expertPhone) == null
+        if (!nameInvalid && !phoneInvalid) return
+        profilePromptVisible = true
+        XToastUtils.error(if (nameInvalid) R.string.name_must_be_persian else R.string.invalid_phone_number)
+        DeviceNameDialog.show(requireActivity(), required = true) {
+            profilePromptVisible = false
+            if (binding != null) {
+                renderHeader()
+                loadCalls()
+                syncNow()
+            }
         }
     }
 
@@ -209,6 +230,9 @@ class SimpleFragment : BaseFragment<FragmentSimpleBinding?>() {
     private fun renderHeader() {
         if (binding == null) return
         binding!!.tvUser.text = ServerInfo.deviceName(SettingUtils.extraDeviceMark)
+        val phone = SettingUtils.expertPhone.trim()
+        binding!!.tvPhone.text = getString(R.string.simple_phone, phone)
+        binding!!.tvPhone.visibility = if (phone.isEmpty()) View.GONE else View.VISIBLE
         val baseUrl = ServerInfo.baseUrl(SettingUtils.callNoteUrl, SettingUtils.netAlertUrl)
         val shownUrl = if (baseUrl.isBlank()) {
             getString(R.string.simple_not_configured)

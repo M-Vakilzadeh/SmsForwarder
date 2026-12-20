@@ -43,15 +43,44 @@ class ServerSetupTest {
     }
 
     @Test
-    fun validName_trimsAndRejectsBlankNames() {
-        assertEquals("Reception", ServerSetup.validName("  Reception  "))
-        assertNull(ServerSetup.validName("   "))
+    fun validName_requiresPersianLettersAndNormalizesArabicVariants() {
+        assertEquals("علی رضایی", ServerSetup.validName("  علی   رضایی  "))
+        assertEquals("علی کریمی", ServerSetup.validName("علي كريمي"))
+        assertEquals("زهرا\u200Cسادات", ServerSetup.validName("زهرا\u200Cسادات"))
     }
 
     @Test
-    fun renameOnlyChangesTheDeviceName() {
-        assertEquals("Reception", ServerSetup.renamed("  Reception  ", "Old"))
-        assertEquals("Old", ServerSetup.renamed("   ", "Old"))
+    fun validName_rejectsLatinDigitsEmojiAndBlankNames() {
+        assertNull(ServerSetup.validName("   "))
+        assertNull(ServerSetup.validName("Reception"))
+        assertNull(ServerSetup.validName("Ali رضایی"))
+        assertNull(ServerSetup.validName("علی 123"))
+        assertNull(ServerSetup.validName("میترا شفیعی ☘️"))
+        assertNull(ServerSetup.validName("۱۲۳۴"))
+    }
+
+    @Test
+    fun validPhone_normalizesIranianMobileNumbers() {
+        assertEquals("09123456789", ServerSetup.validPhone("0912 345 6789"))
+        assertEquals("09123456789", ServerSetup.validPhone("+98 912 345 6789"))
+        assertEquals("09123456789", ServerSetup.validPhone("00989123456789"))
+        assertEquals("09123456789", ServerSetup.validPhone("۰۹۱۲۳۴۵۶۷۸۹"))
+        assertEquals("09123456789", ServerSetup.validPhone("9123456789"))
+    }
+
+    @Test
+    fun validPhone_rejectsInvalidNumbers() {
+        assertNull(ServerSetup.validPhone(""))
+        assertNull(ServerSetup.validPhone("12345"))
+        assertNull(ServerSetup.validPhone("08123456789"))
+        assertNull(ServerSetup.validPhone("0912345678"))
+        assertNull(ServerSetup.validPhone("0912abc6789"))
+    }
+
+    @Test
+    fun renameOnlyChangesTheDeviceNameAndPhone() {
+        assertEquals("علی رضایی", ServerSetup.renamed("  علی رضایی  ", "قدیمی"))
+        assertEquals("قدیمی", ServerSetup.renamed("Ali", "قدیمی"))
     }
 
     @Test

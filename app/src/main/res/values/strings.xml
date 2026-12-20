@@ -9,6 +9,7 @@
     <string name="tag_receive_time" translatable="false">{{RECEIVE_TIME}}</string>
     <string name="tag_current_time" translatable="false">{{CURRENT_TIME}}</string>
     <string name="tag_device_name" translatable="false">{{DEVICE_NAME}}</string>
+    <string name="tag_phone_number" translatable="false">{{PHONE_NUMBER}}</string>
     <string name="tag_app_version" translatable="false">{{APP_VERSION}}</string>
     <string name="tag_title" translatable="false">{{TITLE}}</string>
     <string name="tag_call_type" translatable="false">{{CALL_TYPE}}</string>
@@ -48,6 +49,7 @@
     <string name="insert_tag_receive_time">Receive Time</string>
     <string name="insert_tag_current_time">Current Time</string>
     <string name="insert_tag_device_name">Device Name</string>
+    <string name="insert_tag_phone_number">Phone Number</string>
     <string name="insert_tag_app_version">SmsF Version</string>
     <string name="insert_tag_call_type">Call Type</string>
     <string name="insert_tag_call_duration">Call Duration</string>
@@ -387,7 +389,7 @@
     <string name="OnlyNoNetwork">Enable only when no network</string>
     <!--SettingActivity-->
     <string name="notify_content_label">Notification</string>
-    <string name="device_name">Device Name</string>
+    <string name="device_name">Name &amp; phone</string>
     <string name="sim_sub_id">SIM SubId</string>
     <string name="sim1_remark" tools:ignore="Typos">SIM1 SubId/Label</string>
     <string name="sim2_remark" tools:ignore="Typos">SIM2 SubId/Label</string>
@@ -1348,8 +1350,10 @@
     <string name="default_config_title">Initial setup</string>
     <string name="default_config_base_url_content">Enter the server base URL. All webhook addresses are built from it.</string>
     <string name="default_config_base_url_hint">Base URL, e.g. https://example.com</string>
-    <string name="default_config_device_name_content">Enter this device\'s name (sent with every record).</string>
-    <string name="default_config_device_name_hint">Device name</string>
+    <string name="default_config_device_name_content">Enter your full name in Persian letters (it is sent with every record).</string>
+    <string name="default_config_device_name_hint">Full name (Persian)</string>
+    <string name="default_config_phone_content">Enter your mobile number; your official expert name is looked up from it.</string>
+    <string name="default_config_phone_hint">Phone number (e.g. 09121234567)</string>
     <string name="default_config_invalid_url">Invalid URL, please try again</string>
     <string name="default_config_applying">Applying config…</string>
     <string name="default_config_failed">Initial setup failed: </string>
@@ -1367,9 +1371,15 @@
     <string name="server_setup_edit">Edit</string>
     <string name="server_setup_saved">Server settings saved</string>
     <string name="server_setup_empty_name">Device name cannot be empty</string>
-    <string name="device_name_edit">Edit device name</string>
-    <string name="device_name_saved">Device name saved</string>
+    <string name="name_must_be_persian">Name must be written in Persian letters only</string>
+    <string name="invalid_phone_number">Enter a valid mobile number, e.g. 09121234567</string>
+    <string name="expert_phone">Phone number</string>
+    <string name="expert_phone_hint">Phone number (e.g. 09121234567)</string>
+    <string name="expert_phone_label">Phone number: </string>
+    <string name="device_name_edit">Edit name and phone</string>
+    <string name="device_name_saved">Name and phone saved</string>
     <string name="simple_base_url">Server: %1$s</string>
+    <string name="simple_phone">Phone: %1$s</string>
     <string name="simple_not_configured">Not configured</string>
     <string name="simple_sync_now">Sync now</string>
     <string name="simple_syncing">Syncing…</string>

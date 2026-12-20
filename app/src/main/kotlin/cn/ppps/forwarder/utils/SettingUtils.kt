@@ -172,6 +172,8 @@ class SettingUtils private constructor() {
 
         //设备名称
         var extraDeviceMark: String by SharedPreference(SP_EXTRA_DEVICE_MARK, "")
+        //Persian expert name's phone number, used by the server to resolve the official expert name
+        var expertPhone: String by SharedPreference(SP_EXPERT_PHONE, "")
 
         //SIM1主键
         var subidSim1: Int by SharedPreference(SP_SUBID_SIM1, 0)

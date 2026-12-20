@@ -121,8 +121,8 @@ object SaleCallLogsApi {
         )
     }
 
-    fun buildBatchRequestBody(user: String, rows: List<SaleCallBatchRow>): String =
-        Gson().toJson(SaleCallBatchRequest(user = user, calls = rows))
+    fun buildBatchRequestBody(user: String, rows: List<SaleCallBatchRow>, expertPhone: String = ""): String =
+        Gson().toJson(SaleCallBatchRequest(user = user, expertPhone = expertPhone, calls = rows))
 
     fun parseBatchResponse(body: String): BatchOutcome {
         val response = try {
@@ -143,6 +143,7 @@ object SaleCallLogsApi {
         apiKey: String,
         user: String,
         rows: List<SaleCallBatchRow>,
+        expertPhone: String = "",
     ): BatchResult {
         val url = batchEndpointUrl(setting.webServer)
         if (url.isBlank()) return BatchResult.Failure("Server is not configured", false)
@@ -152,7 +153,7 @@ object SaleCallLogsApi {
         if (rows.size > SaleCallSync.BATCH_SIZE) {
             return BatchResult.Failure("Batch is larger than ${SaleCallSync.BATCH_SIZE}", false)
         }
-        val body = buildBatchRequestBody(user, rows)
+        val body = buildBatchRequestBody(user, rows, expertPhone)
         val responseBody = when (val result = WebhookSyncUtils.postJson(
             setting, url, body, mapOf(API_KEY_HEADER to apiKey)
         )) {

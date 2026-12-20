@@ -11,6 +11,7 @@ import cn.ppps.forwarder.utils.EVENT_SYNC_FINISHED
 import cn.ppps.forwarder.utils.Log
 import cn.ppps.forwarder.utils.SaleCallBatchSync
 import cn.ppps.forwarder.utils.SendUtils
+import cn.ppps.forwarder.utils.ServerSetup
 import cn.ppps.forwarder.utils.SettingUtils
 import cn.ppps.forwarder.utils.sender.WebhookSyncUtils
 import com.jeremyliao.liveeventbus.LiveEventBus
@@ -47,13 +48,14 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
             if (AccessCheck.isRuntimeGranted(applicationContext, AccessId.CALL_LOG)) {
                 val user = SettingUtils.extraDeviceMark.trim()
+                val expertPhone = SettingUtils.expertPhone.trim()
                 val apiKey = SettingUtils.saleCallLogsApiKey.trim()
-                if (user.isEmpty()) {
-                    Log.w(TAG, "Call-log sync failed: device name is not configured")
+                if (user.isEmpty() || ServerSetup.validPhone(expertPhone) == null) {
+                    Log.w(TAG, "Call-log sync failed: Persian name or phone number is not configured")
                     LiveEventBus.get(EVENT_SYNC_FINISHED, Boolean::class.java).post(false)
                     return@withContext Result.failure()
                 }
-                when (val outcome = SaleCallBatchSync.sync(setting, apiKey, user)) {
+                when (val outcome = SaleCallBatchSync.sync(setting, apiKey, user, expertPhone)) {
                     is SaleCallBatchSync.Outcome.Failure -> {
                         Log.w(TAG, "Call-log sync failed: ${outcome.reason}")
                         LiveEventBus.get(EVENT_SYNC_FINISHED, Boolean::class.java).post(false)

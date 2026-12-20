@@ -43,6 +43,7 @@ object SaleCallBatchSync {
         setting: WebhookSetting,
         apiKey: String,
         user: String,
+        expertPhone: String = "",
     ): Outcome {
         val allCalls = PhoneUtils.getCallInfoList(0, Int.MAX_VALUE, 0, null)
             .filter { it.dateLong > 0L && it.type in 1..3 }
@@ -150,7 +151,7 @@ object SaleCallBatchSync {
             var accepted = false
             var attempt = 0
             while (attempt < MAX_BATCH_ATTEMPTS && !accepted) {
-                when (val result = SaleCallLogsApi.postBatch(setting, apiKey, user, rows)) {
+                when (val result = SaleCallLogsApi.postBatch(setting, apiKey, user, rows, expertPhone)) {
                     is SaleCallLogsApi.BatchResult.Success -> {
                         if (result.outcome.received != rows.size) {
                             failure = SaleCallLogsApi.BatchResult.Failure(

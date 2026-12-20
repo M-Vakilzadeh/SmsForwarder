@@ -43,7 +43,8 @@
 1. **آدرس سرور (Base URL):** آدرس پایه سرور خود را وارد کنید؛ مثلاً `https://example.com` یا `example.com`.
    - اگر ابتدای آدرس `http://` یا `https://` ننوشته باشید، برنامه به‌صورت خودکار `https://` را اضافه می‌کند.
    - آدرس باید مقدار معتبری داشته باشد، فاصله و کاراکترهای `"` و `\` نداشته باشد؛ در غیر این صورت پیام `Invalid URL, please try again` نمایش داده می‌شود.
-2. **نام دستگاه (Device name):** نامی برای این گوشی وارد کنید (مثلاً نام کاربر یا دستگاه). این نام همراه هر رکورد به سرور ارسال می‌شود و نمی‌تواند خالی باشد.
+2. **نام کارشناس (فارسی):** نام و نام خانوادگی خود را فقط با حروف فارسی وارد کنید؛ اگر نام فارسی نباشد، برنامه پیام خطا نشان می‌دهد و اجازه ادامه نمی‌دهد.
+   - سپس **شماره تلفن همراه** (مثلاً `09121234567`) را وارد کنید؛ سرور با این شماره نام رسمی کارشناس را از فهرست پرسنل می‌خواند.
 3. بعد از تأیید، برنامه تنظیمات پیش‌فرض همراه برنامه را وارد می‌کند:
    - ارسال‌کننده‌های Webhook با آدرس‌های `{{BASE_URL}}/webhook-test/datasender` و `{{BASE_URL}}/webhook/datasender`
    - قانون تماس `SaleCall` برای ارسال همه تماس‌ها از طریق Webhook
@@ -95,14 +96,16 @@
 <a id="fa-server"></a>
 ## تنظیم سرور و نام دستگاه
 
-- برای تغییر سریع نام دستگاه، در صفحه اصلی کنار نام دستگاه روی آیکون مداد (تغییر نام دستگاه) بزنید؛ پنجره نام دستگاه باز می‌شود و فقط نام را عوض می‌کند.
-- برای تغییر سرور یا هر دو مورد، در پنجره **Required access** روی ردیف **Server & device** (یا **Edit**) بزنید.
-- پنجره **Server & device** دو فیلد دارد:
-  - **Device name:** نام دستگاه (حداکثر ۴۰ کاراکتر، نباید خالی باشد).
+- برای تغییر سریع نام و شماره تلفن، در صفحه اصلی کنار نام روی آیکون مداد (تغییر نام و شماره تلفن) بزنید.
+- برای تغییر سرور یا هر سه مورد، در پنجره **Required access** روی ردیف **Server & device** (یا **Edit**) بزنید.
+- پنجره **Server & device** سه فیلد دارد:
+  - **نام کارشناس:** فقط حروف فارسی، حداقل دو حرف (حداکثر ۴۰ کاراکتر، نباید خالی باشد).
+  - **شماره تلفن:** شماره موبایل معتبر ایران (مثلاً `09121234567`).
   - **Base URL:** آدرس پایه سرور (مثلاً `https://example.com`).
-- با ذخیره کردن، نام دستگاه ذخیره می‌شود و **همه آدرس‌های ذخیره‌شده** (یادداشت تماس، هشدار شبکه، Webhook ارسال‌کننده‌ها و نسخه‌های داخل قوانین) از سرور قبلی به سرور جدید منتقل می‌شوند؛ مسیر و کوئری آدرس‌ها حفظ می‌شود.
-- آدرس نامعتبر یا نام خالی باعث نمایش خطا و باز ماندن پنجره می‌شود. بعد از ذخیره موفق پیام **Server settings saved** نمایش داده می‌شود.
-- این تنظیمات در صفحه اصلی هم زیر نام دستگاه به شکل `Server: ...` دیده می‌شود.
+- اگر نام ذخیره‌شده فارسی نباشد یا شماره تلفن ثبت نشده باشد، صفحه اصلی پنجره نام و شماره تلفن را باز می‌کند و تا اصلاح آن اجازه ادامه نمی‌دهد.
+- با ذخیره کردن، نام و شماره تلفن ذخیره می‌شود و **همه آدرس‌های ذخیره‌شده** (یادداشت تماس، هشدار شبکه، Webhook ارسال‌کننده‌ها و نسخه‌های داخل قوانین) از سرور قبلی به سرور جدید منتقل می‌شوند؛ مسیر و کوئری آدرس‌ها حفظ می‌شود.
+- آدرس نامعتبر، نام غیرفارسی یا شماره نامعتبر باعث نمایش خطا و باز ماندن پنجره می‌شود. بعد از ذخیره موفق پیام **Server settings saved** نمایش داده می‌شود.
+- نام، شماره و سرور در صفحه اصلی به شکل `Phone: ...` و `Server: ...` دیده می‌شوند.
 
 <a id="fa-main"></a>
 ## صفحه اصلی (تماس‌ها)
@@ -264,7 +267,8 @@ On the first launch on a new device, the **Initial setup** dialog opens:
 1. **Server base URL:** Enter your server base address, for example `https://example.com` or `example.com`.
    - If the address does not start with `http://` or `https://`, the app adds `https://` automatically.
    - The address must be valid and must not contain spaces, `"` or `\`; otherwise `Invalid URL, please try again` is shown.
-2. **Device name:** Enter a name for this phone (for example the user's name or device name). This name is sent with every record and cannot be empty.
+2. **Expert name (Persian):** Enter your full name using Persian letters only; a non-Persian name shows an error and the app does not continue.
+   - Then enter the **mobile phone number** (for example `09121234567`); the server uses it to look up the expert's official name in the personnel directory.
 3. After confirmation, the app imports the bundled default configuration:
    - Webhook senders at `{{BASE_URL}}/webhook-test/datasender` and `{{BASE_URL}}/webhook/datasender`
    - Call rule `SaleCall` that forwards all calls through Webhook
@@ -311,19 +315,21 @@ The app needs the following access items to work in the background and to show/s
 - Tap any row to open the system settings screen for that item. A green check means enabled; a red mark means action is needed.
 - If you permanently denied a permission, the app takes you to the system permission screen.
 - After completing manual items (autostart/restricted settings), you can tap **I enabled the rest** so the app treats them as confirmed.
-- The **Server & device** row at the top of this dialog is used to change the device name and server base URL.
+- The **Server & device** row at the top of this dialog is used to change the Persian expert name, phone number and server base URL.
 
 <a id="en-server"></a>
 ## Server and device settings
 
-- To rename the device quickly, tap the pencil icon (Edit device name) next to the device name on the main screen; this dialog only changes the name.
-- To change the server or both values, tap the **Server & device** row (or **Edit**) in the **Required access** dialog.
-- The **Server & device** dialog has two fields:
-  - **Device name:** the device name (up to 40 characters, cannot be empty).
+- To change the name and phone quickly, tap the pencil icon (Edit name and phone) next to the name on the main screen.
+- To change the server or all three values, tap the **Server & device** row (or **Edit**) in the **Required access** dialog.
+- The **Server & device** dialog has three fields:
+  - **Expert name:** Persian letters only, at least two letters (up to 40 characters, cannot be empty).
+  - **Phone number:** a valid Iranian mobile number (for example `09121234567`).
   - **Base URL:** the server base address (for example `https://example.com`).
-- Saving stores the device name and moves **all stored addresses** (call-note URL, network-alert URL, sender Webhooks and the copies inside rules) from the old server to the new one while keeping each path and query.
-- An invalid URL or empty name keeps the dialog open with an error. A successful save shows **Server settings saved**.
-- The address is also shown on the main screen under the device name as `Server: ...`.
+- If the saved name is not Persian or no phone number is stored, the main screen opens the name/phone dialog and blocks use until it is fixed.
+- Saving stores the name and phone and moves **all stored addresses** (call-note URL, network-alert URL, sender Webhooks and the copies inside rules) from the old server to the new one while keeping each path and query.
+- An invalid URL, non-Persian name or invalid phone keeps the dialog open with an error. A successful save shows **Server settings saved**.
+- The phone and server are shown on the main screen as `Phone: ...` and `Server: ...`.
 
 <a id="en-main"></a>
 ## Main screen (Calls)

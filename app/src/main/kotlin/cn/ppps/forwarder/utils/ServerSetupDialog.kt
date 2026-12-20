@@ -18,6 +18,7 @@ object ServerSetupDialog {
 
         val binding = DialogServerSetupBinding.inflate(LayoutInflater.from(activity))
         binding.etDeviceName.setText(SettingUtils.extraDeviceMark)
+        binding.etExpertPhone.setText(SettingUtils.expertPhone)
         binding.etBaseUrl.setText(ServerInfo.baseUrl(SettingUtils.callNoteUrl, SettingUtils.netAlertUrl))
 
         MaterialDialog.Builder(activity)
@@ -29,7 +30,14 @@ object ServerSetupDialog {
             .onPositive { dialog: MaterialDialog?, _: DialogAction? ->
                 val name = ServerSetup.validName(binding.etDeviceName.text.toString())
                 if (name == null) {
-                    XToastUtils.error(R.string.server_setup_empty_name)
+                    binding.etDeviceName.error = activity.getString(R.string.name_must_be_persian)
+                    XToastUtils.error(R.string.name_must_be_persian)
+                    return@onPositive
+                }
+                val phone = ServerSetup.validPhone(binding.etExpertPhone.text.toString())
+                if (phone == null) {
+                    binding.etExpertPhone.error = activity.getString(R.string.invalid_phone_number)
+                    XToastUtils.error(R.string.invalid_phone_number)
                     return@onPositive
                 }
                 val baseUrl = DefaultConfig.normalizeBaseUrl(binding.etBaseUrl.text.toString())
@@ -38,7 +46,7 @@ object ServerSetupDialog {
                     return@onPositive
                 }
                 val oldBase = ServerInfo.baseUrl(SettingUtils.callNoteUrl, SettingUtils.netAlertUrl)
-                ServerSetup.save(name, oldBase, baseUrl)
+                ServerSetup.save(name, phone, oldBase, baseUrl)
                 dialog?.dismiss()
                 XToastUtils.success(R.string.server_setup_saved)
                 onSaved?.invoke()

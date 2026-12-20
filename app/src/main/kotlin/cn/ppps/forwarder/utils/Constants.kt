@@ -164,6 +164,7 @@ const val CALL_NOTE_SEND_BATCH = 1
 
 const val SP_NOTIFY_CONTENT = "notify_content"
 const val SP_EXTRA_DEVICE_MARK = "extra_device_mark"
+const val SP_EXPERT_PHONE = "expert_phone"
 const val SP_SUBID_SIM1 = "subid_sim1"
 const val SP_SUBID_SIM2 = "subid_sim2"
 const val SP_EXTRA_SIM1 = "extra_sim1"

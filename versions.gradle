@@ -2,8 +2,8 @@ import java.util.regex.Matcher
 import java.util.regex.Pattern
 
 def build_versions = [:]
-build_versions.version_code = 77
-build_versions.version_name = "3.5.27 (1405/09/29 11:05)"
+build_versions.version_code = 78
+build_versions.version_name = "3.5.28 (1405/09/29 15:13)"
 build_versions.min_sdk = 19
 build_versions.target_sdk = 33
 build_versions.build_tools = "33.0.1"

@@ -31,6 +31,7 @@ data class SaleCallBatchRow(
 
 data class SaleCallBatchRequest(
     @SerializedName("user") val user: String = "",
+    @SerializedName("expert_phone") val expertPhone: String = "",
     @SerializedName("calls") val calls: List<SaleCallBatchRow> = emptyList(),
 )
 

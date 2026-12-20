@@ -14,16 +14,45 @@ object ServerSetup {
 
     private const val TAG = "ServerSetup"
 
-    //Trims the name and rejects a blank value; returns null so callers can show a validation error
-    fun validName(raw: String): String? = raw.trim().ifEmpty { null }
+    //Trims the name, normalizes Arabic yeh/kaf and rejects anything but Persian letters, spaces and ZWNJ
+    fun validName(raw: String): String? {
+        val normalized = raw.trim()
+            .replace('\u064A', '\u06CC')
+            .replace('\u0643', '\u06A9')
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        if (normalized.isEmpty()) return null
+        var letters = 0
+        for (ch in normalized) {
+            when {
+                ch == ' ' || ch == '\u200C' -> Unit
+                ch.code in 0x0600..0x06FF && ch.isLetter() -> letters++
+                else -> return null
+            }
+        }
+        return if (letters >= 2) normalized else null
+    }
 
-    //Returns the new trimmed name, or the current name when the input is blank
+    //Returns the new normalized name, or the current name when the input is not a valid Persian name
     fun renamed(raw: String, current: String): String = validName(raw) ?: current
 
-    //Changes only the device name; server addresses stay untouched
-    fun rename(raw: String) {
-        SettingUtils.extraDeviceMark = renamed(raw, SettingUtils.extraDeviceMark)
+    //Normalizes an Iranian mobile number to 09xxxxxxxxx; returns null when it is not a valid mobile number
+    fun validPhone(raw: String): String? {
+        var digits = DigitsUtils.toAsciiDigits(raw).filter { it.isDigit() }
+        if (digits.startsWith("0098") && digits.length >= 14) digits = digits.substring(4)
+        else if (digits.startsWith("98") && digits.length >= 12) digits = digits.substring(2)
+        if (digits.length == 10 && digits.startsWith("9")) digits = "0$digits"
+        return digits.takeIf { Regex("^09\\d{9}$").matches(it) }
+    }
+
+    //Changes only the Persian name and phone number; server addresses stay untouched
+    fun rename(rawName: String, rawPhone: String): Boolean {
+        val name = validName(rawName) ?: return false
+        val phone = validPhone(rawPhone) ?: return false
+        SettingUtils.extraDeviceMark = name
+        SettingUtils.expertPhone = phone
         Thread { SharedPreference.preference.edit().commit() }.start()
+        return true
     }
 
     //Moves an address that sits under oldBase to newBase, keeping its path and query; other hosts stay as they are
@@ -55,8 +84,9 @@ object ServerSetup {
      * Saves the name and moves every stored address from oldBase to newBase.
      * The database part runs on a worker thread; settings are committed so a later process restart keeps them.
      */
-    fun save(name: String, oldBase: String, newBase: String) {
+    fun save(name: String, phone: String, oldBase: String, newBase: String) {
         SettingUtils.extraDeviceMark = name
+        SettingUtils.expertPhone = phone
         SettingUtils.callNoteUrl = rebaseUrl(SettingUtils.callNoteUrl, oldBase, newBase)
         SettingUtils.netAlertUrl = rebaseUrl(SettingUtils.netAlertUrl, oldBase, newBase)
 
